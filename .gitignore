@@ -1,0 +1,7 @@
+*.kubeconfig
+build/
+*.key
+*.pem
+secrets/
+.env
+inventory.yaml
