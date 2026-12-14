@@ -21,3 +21,7 @@ override: ## Write build/override.yaml from helm/override.yaml.tpl
 install: ## Install or upgrade DI (needs addons, secrets, chart, override)
 	@. scripts/load-env.sh; DI_NAMESPACE=$${DI_NAMESPACE:-di} helm upgrade --install onprem build/chart/onprem-openshift \
 	  -n $${DI_NAMESPACE:-di} -f build/override.yaml --post-renderer di-postrender --wait --timeout 10m
+
+.PHONY: verify
+verify: ## Smoke tests: pods, certificates, HTTPS, Keycloak login (PKCE), portal API with token
+	scripts/verify.sh
