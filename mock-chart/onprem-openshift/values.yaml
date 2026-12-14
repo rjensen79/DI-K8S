@@ -1,0 +1,14 @@
+# MOCK values. Names follow docs/FINDINGS.md "Key values". The real chart may differ [VERIFY].
+host: di.example.com
+global:
+  registry: docker.io
+  imagePullPolicy: IfNotPresent
+imagePullSecrets: []
+auth:
+  provider: keycloak
+networkPolicy:
+  enabled: true
+components:
+  frontend: {enabled: true, serviceTlsSecret: frontend-tls, path: /}
+  portal:   {enabled: true, serviceTlsSecret: portal-tls,   path: /api}
+  keycloak: {enabled: true, serviceTlsSecret: keycloak-tls, path: /keycloak}

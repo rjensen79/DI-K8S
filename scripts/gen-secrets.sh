@@ -2,11 +2,12 @@
 # Creates every Secret and ConfigMap that the DI chart needs. Idempotent:
 # an object that exists is not changed, so passwords and keys stay the same on rerun.
 # Usage: KUBECONFIG=<file> scripts/gen-secrets.sh [inventory.yaml]
-# Names and keys come from the summarized DI guide. Items marked [VERIFY] are not confirmed.
+# Names and keys come from the DI guide summary and the real 5.2.0 chart (templates/_validation.tpl).
+# Items marked [VERIFY] are not confirmed. SMK_DB_MASTER_KEYS: format v<N>:<base64> (from the portal error message). Key size 32 bytes is a guess.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Credentials come from .env (ignored by Git). See .env-template.
-if [ -f .env ]; then set -a; . ./.env; set +a; fi
+. scripts/load-env.sh
 INV="${1:-inventory.yaml}"
 [ -f "$INV" ] || INV=inventory.example.yaml
 
@@ -63,21 +64,25 @@ if ! exists secret portal-secrets; then
   kubectl -n "$NS" create secret generic portal-secrets \
     --from-file=TOKEN_KEY="$TMP/token.key" --from-file=TOKEN_PUBLIC_KEY="$TMP/token.pub" \
     --from-literal=TLS_KEYSTORE_PASSWORD="$(genpw)" --from-literal=TLS_TRUSTSTORE_PASSWORD="$(genpw)" \
+    --from-literal=SMK_DB_MASTER_KEYS="v1:$(openssl rand -base64 32)" \
     --from-literal=AGENT_TEMPLATES_DOCKER_REGISTRY="$REG_SERVER" \
     --from-literal=AGENT_TEMPLATES_DOCKER_USERNAME="${REG_USER:-unset}" \
     --from-literal=AGENT_TEMPLATES_DOCKER_PASSWORD="${REG_PASS:-unset}" \
     --from-file=CUSTOM_CA="$TMP/root-ca.crt"
 fi
 
-# --- portal-tenants-config. The tenants.json layout is a GUESS [VERIFY against the live guide].
+# --- portal-tenants-config. Format read from the portal 1.235.1 image (OnPremCredentialsProvider):
+# {"tenants":[{"id","user","db_name","password"}]}. The id is UUIDv5(OID namespace, db_name) without
+# dashes (same as: uuidgen --sha1 -n @oid -N <db_name> | tr -d '-').
 if ! exists secret portal-tenants-config; then
-  TENANT_ID=$(printf %s "portal" | openssl sha1 | awk '{print substr($NF,1,32)}')   # 32 hex chars
-  printf '[{"tenant_id":"%s","name":"%s","db":"portal"}]\n' "$TENANT_ID" "$TENANT_NAME" > "$TMP/tenants.json"
+  PORTAL_PW=$(kubectl -n "$NS" get secret portal-db-credentials -o jsonpath='{.data.password}' | base64 -d)
+  TENANT_ID=$(python3 -c 'import uuid,sys; print(uuid.uuid5(uuid.NAMESPACE_OID, sys.argv[1]).hex)' portal)
+  jq -n --arg id "$TENANT_ID" --arg pw "$PORTAL_PW" \
+    '{tenants:[{id:$id,user:"portal",db_name:"portal",password:$pw}]}' > "$TMP/tenants.json"
   kubectl -n "$NS" create secret generic portal-tenants-config \
     --from-file=tenants.json="$TMP/tenants.json" --from-literal=DB_SSL=true \
     --from-literal=DB_HOST=di-pg-rw."$NS".svc --from-literal=DB_PORT=5432 --from-literal=DB_NAME=portal \
-    --from-literal=DB_USER=portal \
-    --from-literal=DB_PASSWORD="$(kubectl -n "$NS" get secret portal-db-credentials -o jsonpath='{.data.password}' | base64 -d)"
+    --from-literal=DB_USER=portal --from-literal=DB_PASSWORD="$PORTAL_PW"
 fi
 
 # --- Keycloak admin secrets

@@ -1,0 +1,99 @@
+{{- range $name, $c := .Values.components }}
+{{- if $c.enabled }}
+---
+# Stand-in web server: answers every path with the component name.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-nginx
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location / { default_type text/plain; return 200 "mock {{ $name }} OK\n"; }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: {{ $name }}}}
+  template:
+    metadata: {labels: {app: {{ $name }}}}
+    spec:
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if eq $name "portal" }}
+      initContainers:
+      - name: certificate-converter     # fails when portal-secrets keys or the CA ConfigMap are missing
+        image: {{ $.Values.global.registry }}/library/busybox:1.37
+        command: [sh, -c, 'test -s /ca/service-ca.crt && test -n "$TLS_KEYSTORE_PASSWORD" && test -s /tls/tls.crt']
+        env:
+        - {name: TLS_KEYSTORE_PASSWORD, valueFrom: {secretKeyRef: {name: portal-secrets, key: TLS_KEYSTORE_PASSWORD}}}
+        - {name: TLS_TRUSTSTORE_PASSWORD, valueFrom: {secretKeyRef: {name: portal-secrets, key: TLS_TRUSTSTORE_PASSWORD}}}
+        volumeMounts:
+        - {name: service-ca, mountPath: /ca}
+        - {name: tls, mountPath: /tls}
+      {{- end }}
+      containers:
+      - name: {{ $name }}
+        image: {{ $.Values.global.registry }}/nginxinc/nginx-unprivileged:alpine
+        imagePullPolicy: {{ $.Values.global.imagePullPolicy }}
+        securityContext: {runAsNonRoot: true}   # no runAsUser: OpenShift SCC would assign one
+        ports: [{name: http, containerPort: 8080}]
+        {{- if eq $name "portal" }}
+        env:
+        - {name: DB_HOST, valueFrom: {secretKeyRef: {name: portal-db-credentials, key: host}}}
+        - {name: DB_PASSWORD, valueFrom: {secretKeyRef: {name: portal-db-credentials, key: password}}}
+        {{- end }}
+        {{- if eq $name "keycloak" }}
+        env:
+        - {name: KC_ADMIN_PASSWORD, valueFrom: {secretKeyRef: {name: keycloak-master-admin, key: password}}}
+        {{- end }}
+        volumeMounts:
+        - {name: conf, mountPath: /etc/nginx/conf.d}
+        - {name: tls, mountPath: /tls, readOnly: true}
+      volumes:
+      - {name: conf, configMap: {name: {{ $name }}-nginx}}
+      - {name: tls, secret: {secretName: {{ $c.serviceTlsSecret }}}}   # created by the OpenShift Service CA
+      - {name: service-ca, configMap: {name: openshift-service-ca.crt}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  annotations:
+    service.beta.openshift.io/serving-cert-secret-name: {{ $c.serviceTlsSecret }}
+spec:
+  selector: {app: {{ $name }}}
+  ports: [{name: http, port: 8080, targetPort: http}]
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: {{ $name }}
+spec:
+  host: {{ $.Values.host }}
+  path: {{ $c.path }}
+  to: {kind: Service, name: {{ $name }}}
+  port: {targetPort: http}
+  tls: {termination: edge, insecureEdgeTerminationPolicy: Redirect}
+{{- if $.Values.networkPolicy.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+spec:
+  podSelector: {matchLabels: {app: {{ $name }}}}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - namespaceSelector: {matchLabels: {network.openshift.io/policy-group: ingress}}
+    - podSelector: {}
+{{- end }}
+{{- end }}
+{{- end }}

@@ -23,8 +23,8 @@ We build one component at a time. Each component has its own file in `docs/compo
 | 02 | [Cluster add-ons](docs/components/02-cluster-addons.md) (storage, LB, ingress, cert-manager) | 01 | done (2026-12-14) |
 | 03 | [PostgreSQL](docs/components/03-postgresql.md) | 02 | done (2026-12-14) |
 | 04 | [Secrets and config](docs/components/04-secrets.md) | 02, 03 | done, with [VERIFY] items (2026-12-14) |
-| 05 | [Chart adaptation for vanilla K8s](docs/components/05-chart-adaptation.md) | - (needs registry access) | open |
-| 06 | [DI install](docs/components/06-di-install.md) | 01-05 | open |
+| 05 | [Chart adaptation for vanilla K8s](docs/components/05-chart-adaptation.md) | - (needs registry access) | done (2026-12-14): real chart 5.2.0 (brand ibm) renders and passes server dry-run |
+| 06 | [DI install](docs/components/06-di-install.md) | 01-05 | done (2026-12-14): 3 pods Ready |
 | 07 | [Verify and smoke tests](docs/components/07-verify.md) | 06 | open |
 | 08 | [Day 2 and airgap](docs/components/08-day2-airgap.md) | 06 | later |
 

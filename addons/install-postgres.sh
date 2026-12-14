@@ -3,7 +3,7 @@
 # Usage: KUBECONFIG=<file> addons/install-postgres.sh
 set -euo pipefail
 cd "$(dirname "$0")"
-if [ -f ../.env ]; then set -a; . ../.env; set +a; fi
+. ../scripts/load-env.sh
 source versions.env
 
 helm repo add cnpg https://cloudnative-pg.github.io/charts --force-update >/dev/null

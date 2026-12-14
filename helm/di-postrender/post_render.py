@@ -1,0 +1,203 @@
+"""Helm post-renderer: adapts the OpenShift DI chart to vanilla Kubernetes.
+
+Reads multi-document YAML on stdin, writes the patched documents on stdout.
+Settings come from environment variables (all optional):
+  DI_INGRESS_CLASS      Ingress class name           (default: traefik)
+  DI_CLUSTER_ISSUER     cert-manager ClusterIssuer   (default: di-ca)
+  DI_INGRESS_NAMESPACE  namespace of the ingress     (default: traefik)
+  DI_RUN_AS_USER        numeric user for pods without one (default: 1001)
+  DI_RUN_AS_GROUP       numeric group and fsGroup for those pods (default: 0)
+  DI_NAMESPACE          release namespace, for certificate DNS names (default: di)
+
+Patches:
+  1. Route                      -> Ingress with a cert-manager TLS secret
+  2. Service annotation
+     service.beta.openshift.io/serving-cert-secret-name
+                                -> cert-manager Certificate that writes the same secret
+  3. NetworkPolicy selector
+     network.openshift.io/policy-group: ingress
+                                -> namespace label of our ingress controller
+  4. Route with tls.termination "reencrypt" (HTTPS to the pods): the backend Service gets Traefik
+     annotations and a Traefik ServersTransport. It checks the pod certificate against the
+     cert-manager secret of that Service (key ca.crt) and the name <svc>.<ns>.svc.
+     Set DI_BACKEND_INSECURE=1 to skip the check (lab fallback).
+  5. Pods with runAsNonRoot and no runAsUser: set runAsUser, runAsGroup, and fsGroup.
+     OpenShift assigns these from the namespace range. Vanilla Kubernetes does not, so images
+     with a named or root user fail ("image has non-numeric user" or "will run as root").
+     Group 0 matches the OpenShift convention for arbitrary user IDs.
+  6. Remaining *.openshift.io annotations are removed.
+The script fails when an OpenShift-only apiVersion is left in the output.
+"""
+import os
+import sys
+
+import yaml
+
+INGRESS_CLASS = os.environ.get("DI_INGRESS_CLASS", "traefik")
+ISSUER = os.environ.get("DI_CLUSTER_ISSUER", "di-ca")
+INGRESS_NS = os.environ.get("DI_INGRESS_NAMESPACE", "traefik")
+NAMESPACE = os.environ.get("DI_NAMESPACE", "di")
+BACKEND_INSECURE = os.environ.get("DI_BACKEND_INSECURE", "") == "1"
+RUN_AS_USER = int(os.environ.get("DI_RUN_AS_USER", "1001"))
+RUN_AS_GROUP = int(os.environ.get("DI_RUN_AS_GROUP", "0"))
+SERVING_CERT = "service.beta.openshift.io/serving-cert-secret-name"
+
+
+def route_to_ingress(route):
+    spec = route["spec"]
+    meta = route["metadata"]
+    host = spec.get("host")
+    port = spec.get("port", {}).get("targetPort", "http")
+    port_ref = {"number": port} if isinstance(port, int) else {"name": port}
+    rule = {
+        "http": {
+            "paths": [{
+                "path": spec.get("path", "/"),
+                "pathType": "Prefix",
+                "backend": {"service": {"name": spec["to"]["name"], "port": port_ref}},
+            }]
+        }
+    }
+    if host:
+        rule["host"] = host
+    ingress = {
+        "apiVersion": "networking.k8s.io/v1",
+        "kind": "Ingress",
+        "metadata": {
+            "name": meta["name"],
+            "labels": meta.get("labels", {}),
+            "annotations": {"cert-manager.io/cluster-issuer": ISSUER},
+        },
+        "spec": {"ingressClassName": INGRESS_CLASS, "rules": [rule]},
+    }
+    if "namespace" in meta:
+        ingress["metadata"]["namespace"] = meta["namespace"]
+    if spec.get("tls") and host:
+        ingress["spec"]["tls"] = [{"hosts": [host], "secretName": "di-ingress-tls"}]
+    return ingress
+
+
+def certificate_for(service):
+    meta = service["metadata"]
+    name = meta["name"]
+    ns = meta.get("namespace", NAMESPACE)
+    secret = meta["annotations"][SERVING_CERT]
+    cert = {
+        "apiVersion": "cert-manager.io/v1",
+        "kind": "Certificate",
+        "metadata": {"name": secret},
+        "spec": {
+            "secretName": secret,
+            "issuerRef": {"name": ISSUER, "kind": "ClusterIssuer"},
+            "dnsNames": [name, f"{name}.{ns}", f"{name}.{ns}.svc", f"{name}.{ns}.svc.cluster.local"],
+            "privateKey": {"algorithm": "RSA", "size": 2048},
+        },
+    }
+    if "namespace" in meta:
+        cert["metadata"]["namespace"] = meta["namespace"]
+    return cert
+
+
+def servers_transport_for(service, tls_secret):
+    name = service["metadata"]["name"]
+    ns = service["metadata"].get("namespace", NAMESPACE)
+    spec = {"serverName": f"{name}.{ns}.svc"}
+    if BACKEND_INSECURE:
+        spec["insecureSkipVerify"] = True
+    else:
+        spec["rootCAsSecrets"] = [tls_secret]
+    doc = {
+        "apiVersion": "traefik.io/v1alpha1",
+        "kind": "ServersTransport",
+        "metadata": {"name": name},
+        "spec": spec,
+    }
+    if "namespace" in service["metadata"]:
+        doc["metadata"]["namespace"] = service["metadata"]["namespace"]
+    return doc
+
+
+def annotate_for_https_backend(service):
+    name = service["metadata"]["name"]
+    ns = service["metadata"].get("namespace", NAMESPACE)
+    ann = service["metadata"].setdefault("annotations", {})
+    ann["traefik.ingress.kubernetes.io/service.serversscheme"] = "https"
+    ann["traefik.ingress.kubernetes.io/service.serverstransport"] = f"{ns}-{name}@kubernetescrd"
+
+
+def patch_network_policy(doc):
+    def walk(node):
+        if isinstance(node, dict):
+            labels = node.get("matchLabels")
+            if isinstance(labels, dict) and labels.get("network.openshift.io/policy-group") == "ingress":
+                node["matchLabels"] = {"kubernetes.io/metadata.name": INGRESS_NS}
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    walk(doc)
+
+
+def patch_pod_user(doc):
+    if doc.get("kind") not in ("Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob"):
+        return
+    spec = doc["spec"]
+    if doc["kind"] == "CronJob":
+        spec = spec["jobTemplate"]["spec"]
+    pod = spec["template"]["spec"]
+    sc = pod.get("securityContext") or {}
+    if sc.get("runAsNonRoot") and "runAsUser" not in sc:
+        sc["runAsUser"] = RUN_AS_USER
+        sc.setdefault("runAsGroup", RUN_AS_GROUP)
+        sc.setdefault("fsGroup", RUN_AS_GROUP)
+        pod["securityContext"] = sc
+
+
+def strip_openshift_annotations(doc):
+    ann = doc.get("metadata", {}).get("annotations")
+    if not ann:
+        return
+    for k in [k for k in ann if "openshift.io" in k]:
+        del ann[k]
+    if not ann:
+        del doc["metadata"]["annotations"]
+
+
+def main():
+    docs = [d for d in yaml.safe_load_all(sys.stdin) if d]
+    # Services that a reencrypt Route points to need an HTTPS backend setup.
+    https_backends = {
+        d["spec"]["to"]["name"]
+        for d in docs
+        if d.get("kind") == "Route" and d["spec"].get("tls", {}).get("termination") == "reencrypt"
+    }
+    out = []
+    for d in docs:
+        kind = d.get("kind")
+        if kind == "Route":
+            out.append(route_to_ingress(d))
+            continue
+        if kind == "NetworkPolicy":
+            patch_network_policy(d)
+        patch_pod_user(d)
+        if kind == "Service":
+            ann = d.get("metadata", {}).get("annotations", {})
+            tls_secret = ann.get(SERVING_CERT)
+            if tls_secret:
+                out.append(certificate_for(d))
+            if d["metadata"]["name"] in https_backends:
+                if not tls_secret:
+                    sys.exit(f'post-render: Service {d["metadata"]["name"]} has an HTTPS Route but no serving-cert annotation')
+                out.append(servers_transport_for(d, tls_secret))
+                annotate_for_https_backend(d)
+        strip_openshift_annotations(d)
+        out.append(d)
+    left = [f'{d.get("kind")}/{d["metadata"]["name"]}' for d in out if "openshift.io" in d.get("apiVersion", "")]
+    if left:
+        sys.exit(f"post-render: OpenShift-only objects left: {left}")
+    yaml.safe_dump_all(out, sys.stdout, sort_keys=False)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: onprem-openshift
+description: MOCK of the DI onprem-openshift chart. Built from the summarized guide, not from the real chart. Test only.
+version: 0.0.1
+appVersion: "mock"

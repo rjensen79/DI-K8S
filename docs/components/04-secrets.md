@@ -18,7 +18,7 @@
 - Host: `di.10-225-115-150.nip.io` (built from the worker IP when `host` is empty).
 - Generated values stay only in the cluster. A rebuild creates new ones.
 - [VERIFY] The DB secret names (`portal-db-credentials`, `portal-db-ca`, `keycloak-*`) are our choice. The chart values `credentialsSecret.*` must point to them.
-- [VERIFY] The `tenants.json` layout is a guess: `[{"tenant_id","name","db"}]`. The tenant ID is the first 32 hex chars of SHA-1 of the DB name (the guide uses `uuidgen --sha1`, which gives a different value).
+- Updated after reading the real 5.2.0 chart: `tenants.json` is `{"tenants":[{"id":"<32 hex>","name":...}]}` (the chart reads only `id`). `portal-secrets` also has `SMK_DB_MASTER_KEYS` (random base64, 32 bytes) [VERIFY the format]. `onprem-image-pull` is created from `.env`. The tenant ID is the first 32 hex chars of SHA-1 of `portal` (the guide uses `uuidgen --sha1`, which gives a different value).
 - [VERIFY] The password policy (10-64 chars, upper, lower, digit, special). Our passwords have 20 chars.
 - [VERIFY] The `portal-secrets` keys, the `CUSTOM_CA` key, and whether `AGENT_TEMPLATES_DOCKER_*` accept the value `unset`.
 
