@@ -25,3 +25,7 @@ install: ## Install or upgrade DI (needs addons, secrets, chart, override)
 .PHONY: verify
 verify: ## Smoke tests: pods, certificates, HTTPS, Keycloak login (PKCE), portal API with token
 	scripts/verify.sh
+
+.PHONY: rebuild
+rebuild: ## Build everything from zero (add DELETE=1 to destroy the old cluster first)
+	scripts/rebuild.sh $(if $(DELETE),--delete,)

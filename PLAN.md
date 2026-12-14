@@ -25,7 +25,7 @@ We build one component at a time. Each component has its own file in `docs/compo
 | 04 | [Secrets and config](docs/components/04-secrets.md) | 02, 03 | done, with [VERIFY] items (2026-12-14) |
 | 05 | [Chart adaptation for vanilla K8s](docs/components/05-chart-adaptation.md) | - (needs registry access) | done (2026-12-14): real chart 5.2.0 (brand ibm) renders and passes server dry-run |
 | 06 | [DI install](docs/components/06-di-install.md) | 01-05 | done (2026-12-14): 3 pods Ready |
-| 07 | [Verify and smoke tests](docs/components/07-verify.md) | 06 | smoke tests done (2026-12-14); clean rebuild test open |
+| 07 | [Verify and smoke tests](docs/components/07-verify.md) | 06 | done (2026-12-14): clean rebuild in 12 min, 25/25 checks pass |
 | 08 | [Day 2 and airgap](docs/components/08-day2-airgap.md) | 06 | later |
 
 Component 05 is the biggest risk. Start it early, in parallel with 01.
