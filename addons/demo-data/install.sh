@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Deploys all demo data endpoints: every folder here that has an install.sh. Idempotent.
-# Each folder is one endpoint for DI scans (now: postgres). To add one, make <name>/install.sh
+# Each folder is one endpoint for DI scans (now: postgres, smb). To add one, make <name>/install.sh
 # that is idempotent, uses its own namespace (demo-<name> or demo-data), and prints how to connect.
-# At the end it registers the PostgreSQL in DI (register-di.sh).
+# At the end it registers the PostgreSQL and the SMB share in DI (register-di.sh).
 # Usage: KUBECONFIG=<file> addons/demo-data/install.sh [name ...]     (default: all)
 set -euo pipefail
 cd "$(dirname "$0")"

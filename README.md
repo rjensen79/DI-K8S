@@ -148,14 +148,16 @@ Single steps: `make addons`, `make secrets`, `make chart`, `make override`, `mak
 
 `make demo-data` deploys test endpoints with **fake** data. Use them as data sources in DI and run a scan. It is step 7 of `make deploy` (skip it with `DEMO_DATA_ENABLED=false`). `make demo-data` runs it alone. Use `ONLY=<name>` to deploy one endpoint.
 
-The PostgreSQL is also registered in DI through the portal API: the credential `pureuser` and the datasource. You can scan it at once. This needs the Analytic Engine (`AE_ENABLED=true`).
+The PostgreSQL and the SMB share are also registered in DI through the portal API: the credential `pureuser` and the datasource. You can scan it at once. This needs the Analytic Engine (`AE_ENABLED=true`).
 
 | Endpoint | Connect from DI | User / password |
 |---|---|---|
 | PostgreSQL | host `demo-pg-rw.demo-data.svc.cluster.local`, port `5432`, database `demo` | `pureuser` / `pureuser` |
+| SMB file share (Samba) | host `demo-smb.demo-data.svc.cluster.local`, port `445`, share `share` | `pureuser` / `pureuser` |
 
 - PostgreSQL schemas: `crm` (customers, tickets), `hr` (employees), `health` (patients, visits), `finance` (cards, IBAN), `shop` (products, orders; mostly not sensitive).
 - The data has names, e-mail, phone, US SSN, date of birth, address, IP address, valid credit card numbers, valid IBANs, health data, and salary. All values are random. No real person is in it.
+- SMB share folders: `HR` (employee CSV, contracts), `Finance` (cards, IBAN, payment log), `Customers` (CSV, support mails), `Health` (patients, visit notes), `IT` (passwords, API keys). The files are fake and the same on every run.
 - SSL is on. If the DI connector fails, use SSL mode `require` without a CA.
 - From outside the cluster: `<worker IP>:30432` (the port may be closed in your lab).
 - `make overview` shows the demo rows when the endpoints exist. `make demo-data-delete` removes the endpoints, but not the credential and datasource in the portal (the API cannot delete a datasource).

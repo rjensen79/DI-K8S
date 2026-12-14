@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Registers the demo PostgreSQL in DI through the portal API: credential "pureuser" and the datasource. Idempotent.
+# Registers the demo PostgreSQL and SMB share in DI through the portal API: credential "pureuser" and the datasource. Idempotent.
 # It needs DI (make install) and the Analytic Engine (make ae). If one is missing, it prints a note and exits 0.
 # Usage: addons/demo-data/register-di.sh
 set -euo pipefail
@@ -23,4 +23,5 @@ export DEMO_PG_USER=$(kubectl -n demo-data get secret demo-pg-app -o jsonpath='{
 export DEMO_PG_PASSWORD=$(kubectl -n demo-data get secret demo-pg-app -o jsonpath='{.data.password}' | base64 -d)
 
 "$venv/bin/python" -I "$here/register-di.py" "$(di_host)" "$DI_USER" "$TMP/ca.crt" "$AE_DEPLOYMENT_NAME" \
-  demo-pg-rw.demo-data.svc.cluster.local 5432 demo "$DEMO_PG_USER"
+  demo-pg-rw.demo-data.svc.cluster.local 5432 demo "$DEMO_PG_USER" \
+  $(kubectl -n demo-data get deploy demo-smb >/dev/null 2>&1 && echo demo-smb.demo-data.svc.cluster.local 445 share)

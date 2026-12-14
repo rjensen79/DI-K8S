@@ -1,0 +1,78 @@
+# Demo Windows file share (SMB, Samba) with fake sensitive files, to test DI scans. Not part of DI.
+# User and password are pureuser / pureuser on purpose (lab only, fake data only).
+# The files come from gen_files.py (Job demo-smb-seed). They are written to the same volume.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: demo-smb-data
+  namespace: demo-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-smb
+  namespace: demo-data
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: demo-smb }
+  template:
+    metadata:
+      labels: { app: demo-smb }
+    spec:
+      containers:
+        - name: samba
+          image: SAMBA_IMAGE
+          env:
+            - { name: ACCOUNT_pureuser, value: pureuser }
+            - { name: UID_pureuser, value: "1000" }
+            - { name: SAMBA_VOLUME_CONFIG_share, value: "[share]; path=/shares/share; valid users = pureuser; guest ok = no; read only = no; browseable = yes" }
+            - { name: WSDD2_DISABLE, value: "1" }
+            - { name: AVAHI_DISABLE, value: "1" }
+          ports:
+            - { name: smb, containerPort: 445 }
+          readinessProbe:
+            tcpSocket: { port: 445 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: data, mountPath: /shares/share }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: demo-smb-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-smb
+  namespace: demo-data
+spec:
+  selector: { app: demo-smb }
+  ports:
+    - { name: smb, port: 445, targetPort: 445 }
+---
+# Optional access from outside the cluster: <worker IP>:30445 (SMB clients need port 445, so use it only with tools that accept a port).
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-smb-ext
+  namespace: demo-data
+spec:
+  type: NodePort
+  selector: { app: demo-smb }
+  ports:
+    - { name: smb, port: 445, targetPort: 445, nodePort: 30445 }

@@ -25,7 +25,7 @@ backup: ## Dump the DI databases to build/backups/ and test the restore (tempora
 ssh: ## SSH to the master node
 	scripts/cluster.sh connect
 
-demo-data: ## Demo endpoints with fake data for DI scans (PostgreSQL, pureuser / pureuser), registered in DI. Part of deploy. ONLY=<name> for one
+demo-data: ## Demo endpoints with fake data for DI scans (PostgreSQL + SMB share, pureuser / pureuser), registered in DI. Part of deploy. ONLY=<name> for one
 	@. scripts/load-env.sh; addons/demo-data/install.sh $(ONLY)
 demo-data-delete: ## Remove all demo endpoints (namespace demo-data)
 	@. scripts/load-env.sh; kubectl delete ns demo-data --ignore-not-found

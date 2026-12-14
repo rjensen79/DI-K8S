@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Register the demo PostgreSQL in DI through the portal API: a credential (basic, SMK) and a datasource linked to it.
+"""Register the demo endpoints (PostgreSQL, SMB share) in DI through the portal API: a credential (basic, SMK) and a datasource linked to it.
 Idempotent: it finds existing items by name / connection and only makes what is missing.
-Usage: register-di.py <host> <user> <ca-file> <scanner-name> <pg-host> <pg-port> <pg-db> <credential-name>
+Usage: register-di.py <host> <user> <ca-file> <scanner-name> <pg-host> <pg-port> <pg-db> <credential-name> [<smb-host> <smb-port> <smb-share>]
 Passwords come from the environment: DI_PASSWORD (portal login), DEMO_PG_USER, DEMO_PG_PASSWORD (the database user).
+The SMB share uses the same credential. An SMB error is a warning only (the PostgreSQL is already done).
+Optional: DEMO_SMB_PARAMS = JSON with the connection params of the SMB datasource (replaces our default).
 """
 import base64, json, os, sys, urllib.error, urllib.request
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "analytic-engine"))
@@ -12,7 +14,12 @@ from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 host, user, cafile, scanner_name, pg_host, pg_port, pg_db, cred_name = sys.argv[1:9]
+smb = sys.argv[9:12]
 tok, ctx = login(host, user, os.environ["DI_PASSWORD"], cafile)
+
+
+class ApiError(Exception):
+    pass
 
 
 def call(method, path, body=None, ok=(200, 201, 204)):
@@ -25,7 +32,7 @@ def call(method, path, body=None, ok=(200, 201, 204)):
     except urllib.error.HTTPError as e:
         status, raw = e.code, e.read()
     if status not in ok:
-        sys.exit(f"{method} {path} failed [{status}]: {raw[:400].decode(errors='replace')}")
+        raise ApiError(f"{method} {path} failed [{status}]: {raw[:400].decode(errors='replace')}")
     return status, (json.loads(raw) if raw else None)
 
 
@@ -63,26 +70,60 @@ else:
     cred_id = res if isinstance(res, str) else res.get("id") or res.get("credentialId")
     print(f"Credential '{cred_name}' created ({cred_id}).")
 
-# 3. Datasource
-conn = {"params": {"host": pg_host, "port": int(pg_port), "Insecure": True, "database": pg_db}}
-name = f"postgres://{pg_host}:{pg_port}/{pg_db}"
-_, dss = call("GET", "/datasources")
-found = [d for d in dss["datasourceBasicViews"] if d["name"] == name]
-if found:
-    ds_id = found[0]["id"]
-    print(f"Datasource '{name}' exists ({ds_id}).")
-else:
-    _, res = call("POST", "/datasources", {
-        "scannerId": scanner_id,
-        "resource": {"product": {"name": "POSTGRESQL", "provider": "ON_PREM"}},
-        "connection": conn})
-    ds_id = res.get("id") or res.get("datasourceId")
-    print(f"Datasource '{name}' created ({ds_id}).")
+def register(product, conn, name):
+    """Create the datasource if it is missing, and link the credential. Idempotent."""
+    _, dss = call("GET", "/datasources")
+    found = [d for d in dss["datasourceBasicViews"] if d["name"] == name]
+    if found:
+        ds_id = found[0]["id"]
+        print(f"Datasource '{name}' exists ({ds_id}).")
+    else:
+        _, res = call("POST", "/datasources", {
+            "scannerId": scanner_id,
+            "resource": {"product": {"name": product, "provider": "ON_PREM"}},
+            "connection": conn})
+        ds_id = res.get("id") or res.get("datasourceId")
+        print(f"Datasource '{name}' created ({ds_id}).")
+    _, d = call("GET", f"/datasources/{ds_id}")
+    if d.get("credentialId") == cred_id:
+        print("Credential is already linked.")
+    else:
+        call("POST", f"/credentials/{cred_id}/assign/{ds_id}")
+        print("Credential linked to the datasource.")
 
-# 4. Link the credential to the datasource
-_, d = call("GET", f"/datasources/{ds_id}")
-if d.get("credentialId") == cred_id:
-    print("Credential is already linked.")
-else:
-    call("POST", f"/credentials/{cred_id}/assign/{ds_id}")
-    print("Credential linked to the datasource.")
+
+# 3. PostgreSQL datasource + link
+try:
+    register("POSTGRESQL", {"params": {"host": pg_host, "port": int(pg_port), "Insecure": True, "database": pg_db}},
+             f"postgres://{pg_host}:{pg_port}/{pg_db}")
+except ApiError as e:
+    sys.exit(str(e))
+
+# 4. SMB share datasource + link (same credential). An error here is only a warning.
+if smb:
+    smb_host, smb_port, smb_share = smb
+    params = json.loads(os.environ["DEMO_SMB_PARAMS"]) if os.environ.get("DEMO_SMB_PARAMS") else \
+        {"host": smb_host, "share": smb_share}
+    try:
+        _, dss = call("GET", "/datasources")
+        # The portal builds the name itself. Look for an SMB datasource of this host first.
+        old = [d for d in dss["datasourceBasicViews"] if smb_host in d["name"] and smb_share in d["name"]]
+        if old:
+            print(f"SMB datasource '{old[0]['name']}' exists ({old[0]['id']}).")
+            ds_id = old[0]["id"]
+            _, d = call("GET", f"/datasources/{ds_id}")
+            if d.get("credentialId") != cred_id:
+                call("POST", f"/credentials/{cred_id}/assign/{ds_id}")
+                print("Credential linked to the datasource.")
+        else:
+            _, res = call("POST", "/datasources", {
+                "scannerId": scanner_id,
+                "resource": {"product": {"name": "SMB", "provider": "ON_PREM"}},
+                "connection": {"params": params}})
+            ds_id = res.get("id") or res.get("datasourceId")
+            print(f"SMB datasource created ({ds_id}).")
+            call("POST", f"/credentials/{cred_id}/assign/{ds_id}")
+            print("Credential linked to the datasource.")
+    except ApiError as e:
+        print(f"WARNING: SMB datasource not registered. {e}\n"
+              f"  Params used: {json.dumps(params)}. Set DEMO_SMB_PARAMS in the environment to change them, or add it in the DI portal.")

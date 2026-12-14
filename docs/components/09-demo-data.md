@@ -30,5 +30,14 @@ All calls are under `/api` with the Bearer token of the Keycloak realm admin (sa
 - Tested in a local PostgreSQL 17 container: all cards pass Luhn, all IBANs pass the mod-97 check, a second run skips. Deployed on the live cluster by the user, who reported that it works.
 - Open: Plain (non-SSL) connections are not tested. Add the result and the DI connector settings after the first scan.
 
+## Endpoint: smb
+- Samba (`ghcr.io/servercontainers/samba`, SMB share `share`, user `pureuser` / `pureuser`). Deployment `demo-smb`, Service `demo-smb.demo-data:445`, NodePort `demo-smb-ext` on 30445. Data is on a 2 Gi `local-path` volume.
+- Seed: Job `demo-smb-seed` runs `gen_files.py` (ConfigMap `demo-smb-gen`) in a Python image. It writes about 50 files (CSV, TXT, JSON) with a fixed seed.
+- Folders: `HR` (500 employees with SSN, salary; contracts), `Finance` (1000 valid cards and IBANs, payment log), `Customers` (2000 customers, support mails with PII in text), `Health` (800 patients with ICD-10, visit notes), `IT` (passwords, AWS keys, DB password).
+- Registered in DI with the same credential `pureuser` (product `SMB`, provider `ON_PREM`). An SMB error is a warning only.
+- Tested (2026-12-14): `gen_files.py` runs, all cards pass Luhn, all IBANs pass mod-97. Deployed on the live cluster: the Samba pod runs, `smbclient` lists the folders as `pureuser`, and the Job wrote 48 files.
+- DI accepted the datasource with product `SMB` and params `{host, share}` (the UI form has only Host and Share, no port). The credential `pureuser` is linked. If the portal refuses the params in another DI version, the script prints a warning. Set `DEMO_SMB_PARAMS` (JSON) to change them.
+- Open: no scan of the share is run yet.
+
 ## Ideas for more endpoints
-MySQL, an S3 bucket (MinIO) with files that hold PII, an SMB or NFS share, a MongoDB. Add each as a new folder.
+MySQL, an S3 bucket (MinIO) with files that hold PII, a MongoDB. Add each as a new folder.
