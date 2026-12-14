@@ -78,7 +78,7 @@ Zarf package `oci://repo-docker.1touch.io/v5/<brand>/zarf/onprem-openshift:<vers
 ## 2. Base cluster repo (`~/Git/k8s-simple`)
 - Thin wrapper around px-deploy. Deploys kubeadm K8s on vSphere (Staines). Flannel only. No storage, ingress, load balancer, or apps.
 - Default: 1 master (4 vCPU, 8 GB) + 1 worker (8 vCPU, 32 GB). Template `templates/staines-k8s.yml` (`nodes`). Worker size: `WORKER_CPU`, `WORKER_MEMORY`. `NODES` in the Makefile must equal workers + 1.
-- Ports from the Mac to the lab: only 80, 22, 6443. NodePorts and 443 do not work from the Mac. Use `kubectl port-forward`.
+- Ports from the Mac to the lab: 80, 22, 6443 work. Port 443 was noted as blocked, but the user expects it to be open. The user will get it opened if it is not. Not yet tested. NodePorts: not verified.
 - Flannel does not enforce NetworkPolicy.
 - DHCP scope is nearly full. Deployment name must be unique in vCenter.
 - Shared environment: confirm before `deploy` or `delete`.

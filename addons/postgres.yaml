@@ -1,0 +1,39 @@
+# CloudNativePG cluster for DI. Portal and Keycloak share it. 1 instance (1 worker in the lab).
+# The portal DB and user come from initdb (Secret di-pg-app). The keycloak user password
+# comes from the Secret di-pg-keycloak (created by install-postgres.sh).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: di-pg
+  namespace: di
+spec:
+  instances: 1
+  imageName: POSTGRES_IMAGE
+  storage:
+    storageClass: local-path
+    size: 20Gi
+  walStorage:
+    storageClass: local-path
+    size: 5Gi
+  bootstrap:
+    initdb:
+      database: portal
+      owner: portal
+  managed:
+    roles:
+      - name: keycloak
+        ensure: present
+        login: true
+        passwordSecret:
+          name: di-pg-keycloak
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: keycloak
+  namespace: di
+spec:
+  name: keycloak
+  owner: keycloak
+  cluster:
+    name: di-pg

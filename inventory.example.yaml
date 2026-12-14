@@ -1,0 +1,12 @@
+# Copy to inventory.yaml (untracked) and edit. Flat "key: value" lines only.
+namespace: di
+# Public host name. Leave empty to build <di>.<worker-ip-with-dashes>.nip.io from the cluster.
+host: ""
+# Tenant for the portal (tenants.json). The DB name is the portal database.
+tenant_name: default
+keycloak_admin_user: admin
+keycloak_admin_email: admin@example.com
+# Registry credentials for repo-docker.1touch.io. Leave empty until you have them.
+registry_server: repo-docker.1touch.io
+registry_user: ""
+registry_password: ""

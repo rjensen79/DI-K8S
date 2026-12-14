@@ -10,6 +10,18 @@
 5. Make it idempotent. Do not overwrite existing passwords or keys on rerun.
 6. Store generated values in an untracked folder or a secret manager. Add them to `.gitignore`.
 
+## Result (2026-12-14)
+- Run: `KUBECONFIG=<file> make secrets` (`scripts/gen-secrets.sh`). Input: `inventory.yaml` (copy of `inventory.example.yaml`, untracked), flat `key: value` lines. The script has no `yq` dependency.
+- Created in namespace `di`: `portal-secrets`, `portal-tenants-config`, `keycloak-master-admin`, `keycloak-realm-admin`, `portal-db-credentials`, `portal-db-ca`, `keycloak-db-credentials`, `keycloak-db-ca`, ConfigMap `openshift-service-ca.crt` (holds our root CA).
+- Skipped: `onprem-image-pull` (no registry credentials), `portal-oauth-config` (Keycloak is used), `ai-secrets` and `gcp-ai-sa-secret` (AI off).
+- Idempotent: a second run created nothing and changed no secret.
+- Host: `di.10-225-115-150.nip.io` (built from the worker IP when `host` is empty).
+- Generated values stay only in the cluster. A rebuild creates new ones.
+- [VERIFY] The DB secret names (`portal-db-credentials`, `portal-db-ca`, `keycloak-*`) are our choice. The chart values `credentialsSecret.*` must point to them.
+- [VERIFY] The `tenants.json` layout is a guess: `[{"tenant_id","name","db"}]`. The tenant ID is the first 32 hex chars of SHA-1 of the DB name (the guide uses `uuidgen --sha1`, which gives a different value).
+- [VERIFY] The password policy (10-64 chars, upper, lower, digit, special). Our passwords have 20 chars.
+- [VERIFY] The `portal-secrets` keys, the `CUSTOM_CA` key, and whether `AGENT_TEMPLATES_DOCKER_*` accept the value `unset`.
+
 ## Done when
 `kubectl get secret,cm -n <ns>` shows every item in the table in `docs/FINDINGS.md`.
 

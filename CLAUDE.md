@@ -22,8 +22,8 @@ Read `PLAN.md` first. Update the status column in `PLAN.md` when a component sta
 
 | # | Component | Depends on |
 |---|---|---|
-| 01 | Base cluster: 3 workers (8 vCPU, 32 GB), master 4 vCPU / 8 GB, from k8s-simple | - |
-| 02 | Add-ons: storage class, MetalLB, ingress, cert-manager | 01 |
+| 01 | Base cluster: 1 worker (8 vCPU, 32 GB), master 4 vCPU / 8 GB, from a copy of k8s-simple | - |
+| 02 | Add-ons: local-path storage class, kube-vip (DHCP), ingress, cert-manager | 01 |
 | 03 | PostgreSQL 17.7+ (CloudNativePG proposed), SSL, SSD storage | 02 |
 | 04 | Secrets and config: one idempotent script | 02, 03 |
 | 05 | Chart adaptation: remove OpenShift Routes and Service CA, use Ingress and cert-manager (post-renderer, no fork) | registry access |
@@ -40,7 +40,7 @@ Component 05 is the main risk. Start it early.
 - PostgreSQL is not in the chart. It must be 17.7 or newer, on SSD block storage.
 - Minimum resources: 1.6 CPU / 1.7 Gi (Keycloak, no AI); 3.6 CPU / 5.7 Gi (Keycloak, AI).
 - The base cluster has only kubeadm and Flannel. It has no storage, ingress, load balancer, or NetworkPolicy enforcement.
-- From the Mac, only ports 80, 22, and 6443 reach the lab. HTTPS on 443 does not work. Use `kubectl port-forward` or a lab host.
+- From the Mac, ports 80, 22, and 6443 reach the lab. Port 443 is expected to be open (not tested). The user will get it opened if needed. Fallback: `kubectl port-forward` or a lab host.
 - Parts of the guide were only summarized. Items marked `[VERIFY]` in the docs need a check against the live guide.
 - Data Manager, Collector, and Analytic Engine are not in the guide that we read.
 
@@ -48,10 +48,10 @@ Component 05 is the main risk. Start it early.
 
 1. Registry credentials, brand, and chart version.
 2. Does the vendor have a plain-Kubernetes chart?
-3. Keycloak or Okta? AI on or off?
-4. Storage backend: Portworx, vSphere CSI, or local-path.
-5. DNS name and load balancer IP range.
-6. How do we test HTTPS from the Mac?
+3. Decided: Keycloak, AI off.
+4. Decided: local-path storage.
+5. Decided: nip.io name. Load balancer: kube-vip with DHCP (to test).
+6. Test that port 443 is open from the Mac (expected: yes).
 
 ## Guidelines
 

@@ -1,0 +1,3 @@
+# kubeadm kubelets use self-signed certificates in this lab.
+args:
+  - --kubelet-insecure-tls
