@@ -2,11 +2,14 @@
 # Run "make help" for the list of targets. The usual order: make preflight, make deploy.
 
 .DEFAULT_GOAL := help
-.PHONY: help preflight deploy delete overview verify rebuild backup ssh addons secrets chart override install chart-check demo-data demo-data-delete ae ae-delete api-key
+.PHONY: help tools preflight deploy delete overview verify rebuild backup ssh addons secrets chart override install chart-check demo-data demo-data-delete ae ae-delete api-key
 
 help: ## Show this help
 	@echo "Usage: make <target>"; echo
 	@awk -F':.*## ' '/^[a-zA-Z_-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+tools: ## Install the tools on this Mac with Homebrew (Brewfile)
+	brew bundle --file=Brewfile
 
 preflight: ## Check tools, .env, vCenter, and registry access (read-only)
 	scripts/preflight.sh

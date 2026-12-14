@@ -11,11 +11,11 @@ warn() { printf '  WARN  %s\n' "$1"; }
 
 echo "== Tools on this machine"
 for t in make docker kubectl helm jq python3 openssl curl; do
-  command -v "$t" >/dev/null 2>&1 && pass "$t found" || fail "$t not found" "install it (macOS: brew install $t)"
+  command -v "$t" >/dev/null 2>&1 && pass "$t found" || fail "$t not found" "install it (macOS: brew bundle, or make tools)"
 done
 if command -v helm >/dev/null 2>&1; then
   hv=$(helm version --template '{{.Version}}' 2>/dev/null | sed 's/^v//')
-  [ "${hv%%.*}" -ge 4 ] 2>/dev/null && pass "Helm $hv (4 or newer)" || fail "Helm is '$hv', the chart needs Helm 4" "brew install helm (or brew upgrade helm)"
+  [ "${hv%%.*}" -ge 4 ] 2>/dev/null && pass "Helm $hv (4 or newer)" || fail "Helm is '$hv', the chart needs Helm 4" "brew upgrade helm (or: brew bundle)"
 fi
 if command -v docker >/dev/null 2>&1; then
   docker info >/dev/null 2>&1 && pass "Docker is running" || fail "Docker is not running" "start Docker Desktop (or the Docker service)"

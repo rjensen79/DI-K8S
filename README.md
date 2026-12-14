@@ -28,6 +28,8 @@ Time: about 11 to 12 minutes for a new cluster.
 
 ### 1. Tools on your computer (macOS or Linux)
 
+On macOS, run `make tools` (or `brew bundle`). It installs all tools in the table, except `px-deploy`. The list is in `Brewfile`.
+
 | Tool | Note |
 |---|---|
 | `make`, `curl`, `jq`, `python3`, `openssl` | Standard tools |
@@ -136,6 +138,7 @@ Show the table again at any time with `make overview`.
 
 | Command | What it does |
 |---|---|
+| `make tools` | Install the needed tools on macOS with Homebrew (`Brewfile`) |
 | `make preflight` | Check tools, `.env`, vCenter, and registry (read-only) |
 | `make deploy` | Build everything and print the overview |
 | `make overview` | Print URLs, users, and passwords |
@@ -241,6 +244,7 @@ kubectl get pods -A
 README.md          this guide
 .env-template      all settings (copy to .env)
 Makefile           the commands
+Brewfile           tools for macOS (make tools)
 cluster/           px-deploy logic: create, delete, kubeconfig of the cluster
 scripts/           preflight, deploy, delete, secrets, verify, backup, overview, api-key
 addons/            storage, cert-manager, Traefik, PostgreSQL
