@@ -7,9 +7,39 @@ You fill in one file (`.env`). You run one command (`make deploy`). At the end, 
 
 *Example output. Your values differ. The passwords are hidden in this picture.*
 
-![DI dashboard](docs/images/di-dashboard.png)
+The pictures below show the DI web UI after `make deploy`, with the demo data and after the scans.
 
-*The DI dashboard after the first login.*
+![DI dashboard](docs/images/di-01-dashboard.png)
+
+*The dashboard shows the sensitive objects and the 5 data sources with the highest risk.*
+
+![DI data sources](docs/images/di-02-data-sources.png)
+
+*The data source list shows the PostgreSQL database and the 4 SMB shares with their risk and sensitivity.*
+
+![DI backup share](docs/images/di-03-backup-share.png)
+
+*The `backup` share has critical sensitivity. It holds card numbers, IBANs, and SSNs.*
+
+![DI public share](docs/images/di-04-public-share.png)
+
+*The `public` share has low risk and low sensitivity. It holds only e-mail addresses.*
+
+![DI file data elements](docs/images/di-05-file-data-elements.png)
+
+*The file `customers-full-export.csv` on the `backup` share, with the data elements that DI found.*
+
+![DI policies](docs/images/di-06-policies.png)
+
+*The policy list shows the criticality, the frameworks, and the hits of each policy.*
+
+![DI policy events](docs/images/di-07-policy-events.png)
+
+*The event list shows the policy violations for each file or table.*
+
+![DI PostgreSQL data source](docs/images/di-08-postgresql.png)
+
+*The PostgreSQL data source shows the risk and sensitivity of each schema.*
 
 ## What you get
 
