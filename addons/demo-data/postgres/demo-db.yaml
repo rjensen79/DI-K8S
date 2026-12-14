@@ -1,0 +1,51 @@
+# Demo database with fake data, to test DI scans. Not part of DI. Own namespace.
+# User and password are pureuser / pureuser on purpose (lab only, fake data only).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo-data
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: demo-pg-app
+  namespace: demo-data
+type: kubernetes.io/basic-auth
+stringData:
+  username: pureuser
+  password: pureuser
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: demo-pg
+  namespace: demo-data
+spec:
+  instances: 1
+  imageName: POSTGRES_IMAGE
+  storage:
+    storageClass: local-path
+    size: 5Gi
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+  bootstrap:
+    initdb:
+      database: demo
+      owner: pureuser
+      secret:
+        name: demo-pg-app
+---
+# Optional access from outside the cluster: <worker IP>:30432. Port 30432 may be closed in your lab.
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-pg-ext
+  namespace: demo-data
+spec:
+  type: NodePort
+  selector:
+    cnpg.io/cluster: demo-pg
+    cnpg.io/instanceRole: primary
+  ports:
+    - { name: postgres, port: 5432, targetPort: 5432, nodePort: 30432 }

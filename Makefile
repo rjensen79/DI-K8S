@@ -2,7 +2,7 @@
 # Run "make help" for the list of targets. The usual order: make preflight, make deploy.
 
 .DEFAULT_GOAL := help
-.PHONY: help preflight deploy delete overview verify rebuild backup ssh addons secrets chart override install chart-check
+.PHONY: help preflight deploy delete overview verify rebuild backup ssh addons secrets chart override install chart-check demo-data demo-data-delete
 
 help: ## Show this help
 	@echo "Usage: make <target>"; echo
@@ -24,6 +24,11 @@ backup: ## Dump the DI databases to build/backups/ and test the restore (tempora
 	scripts/backup-db.sh --test-restore
 ssh: ## SSH to the master node
 	scripts/cluster.sh connect
+
+demo-data: ## Optional: demo endpoints with fake data for DI scans (PostgreSQL, user pureuser / pureuser). ONLY=<name> for one
+	@. scripts/load-env.sh; addons/demo-data/install.sh $(ONLY)
+demo-data-delete: ## Remove all demo endpoints (namespace demo-data)
+	@. scripts/load-env.sh; kubectl delete ns demo-data --ignore-not-found
 
 # Single steps (deploy runs all of them in this order)
 addons: ## Step 2: storage, cert-manager, metrics-server, CA issuer, ingress, PostgreSQL
