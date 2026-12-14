@@ -13,6 +13,12 @@ export DI_RP DI_RU DI_MP DI_MU DI_PP DI_KP
 DI_RU=$(sec keycloak-realm-admin username);  DI_RP=$(sec keycloak-realm-admin password)
 DI_MU=$(sec keycloak-master-admin username); DI_MP=$(sec keycloak-master-admin password)
 DI_PP=$(sec di-pg-app password);             DI_KP=$(sec di-pg-keycloak password)
+# Optional demo endpoints (make demo-data). Rows appear only when they exist.
+export DI_DEMO_PG_USER="" DI_DEMO_PG_PASS=""
+if kubectl -n demo-data get secret demo-pg-app >/dev/null 2>&1; then
+  DI_DEMO_PG_USER=$(kubectl -n demo-data get secret demo-pg-app -o jsonpath='{.data.username}' | base64 -d)
+  DI_DEMO_PG_PASS=$(kubectl -n demo-data get secret demo-pg-app -o jsonpath='{.data.password}' | base64 -d)
+fi
 export DI_KUBECONFIG="$KUBECONFIG" DI_CLUSTER="$CLUSTER_NAME" DI_ROOT="$DI_ROOT" DI_NS="$NS"
 export DI_MASTER_IP; DI_MASTER_IP=$(kubectl get nodes -l node-role.kubernetes.io/control-plane -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
 
@@ -25,6 +31,8 @@ rows = [
     ("Keycloak account (realm onprem)", f"https://{h}/keycloak/realms/onprem/account/",      e["DI_RU"], e["DI_RP"]),
     ("Keycloak admin console (master)", f"https://{h}/keycloak/admin/master/console/",       e["DI_MU"], e["DI_MP"]),
 ]
+if e["DI_DEMO_PG_USER"]:
+    rows.append(("Demo PostgreSQL (fake data, for DI scans)", "demo-pg-rw.demo-data.svc.cluster.local:5432/demo", e["DI_DEMO_PG_USER"], e["DI_DEMO_PG_PASS"]))
 head = ("Service", "URL", "Username", "Password")
 w = [max(len(r[i]) for r in [head] + rows) for i in range(4)]
 line = "+" + "+".join("-" * (x + 2) for x in w) + "+"

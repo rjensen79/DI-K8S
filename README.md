@@ -135,12 +135,30 @@ Show the table again at any time with `make overview`.
 | `make overview` | Print URLs, users, and passwords |
 | `make verify` | Run the smoke tests |
 | `make backup` | Dump the DI databases and test the restore |
+| `make demo-data` | Optional: deploy demo endpoints with fake data for DI scans (see below) |
+| `make demo-data-delete` | Remove the demo endpoints |
 | `make ssh` | SSH to the master node |
 | `make delete` | **Destroy** the cluster VMs. You must type the cluster name |
 | `make rebuild` | Delete and deploy again from zero |
 | `make help` | List all commands |
 
 Single steps: `make addons`, `make secrets`, `make chart`, `make override`, `make install`.
+
+## Demo data for DI scans (optional)
+
+`make demo-data` deploys test endpoints with **fake** data. Use them as data sources in DI and run a scan. It is not part of `make deploy`. Use `ONLY=<name>` to deploy one endpoint.
+
+| Endpoint | Connect from DI | User / password |
+|---|---|---|
+| PostgreSQL | host `demo-pg-rw.demo-data.svc.cluster.local`, port `5432`, database `demo` | `pureuser` / `pureuser` |
+
+- PostgreSQL schemas: `crm` (customers, tickets), `hr` (employees), `health` (patients, visits), `finance` (cards, IBAN), `shop` (products, orders; mostly not sensitive).
+- The data has names, e-mail, phone, US SSN, date of birth, address, IP address, valid credit card numbers, valid IBANs, health data, and salary. All values are random. No real person is in it.
+- SSL is on. If the DI connector fails, use SSL mode `require` without a CA.
+- From outside the cluster: `<worker IP>:30432` (the port may be closed in your lab).
+- `make overview` shows the demo rows when the endpoints exist. `make demo-data-delete` removes everything.
+- To add an endpoint: make `addons/demo-data/<name>/install.sh` (idempotent). `make demo-data` finds it by itself.
+- The user name and password are weak on purpose. Use this in a lab only.
 
 ## Settings
 
@@ -209,6 +227,7 @@ Makefile           the commands
 cluster/           px-deploy logic: create, delete, kubeconfig of the cluster
 scripts/           preflight, deploy, delete, secrets, verify, backup, overview
 addons/            storage, cert-manager, Traefik, PostgreSQL
+addons/demo-data/  optional demo endpoints with fake data (make demo-data)
 helm/              override template and the post-renderer plugin
 docs/              plan, findings, one note per component, images
 mock-chart/        small chart used to test the post-renderer
