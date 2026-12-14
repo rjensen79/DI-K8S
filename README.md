@@ -271,6 +271,7 @@ kubectl get pods -A
 
 - Airgap install and egress restriction are not tested.
 - The login and the API are tested by script. The UI functions are not fully tested in a browser.
+- DI detects no secrets in the demo data (API keys, private keys, `.env` files). The secrets policies have 0 hits, also with a CUSTOM scan policy that has `SECRETS_CLASSIFIER`. See `docs/components/09-demo-data.md`.
 - Data Manager and Collector are not in scope. The Analytic Engine ("cluster scanner") is part of `make deploy`; skip it with `AE_ENABLED=false`. See `docs/components/10-analytic-engine.md`.
 
 ## Repo layout
