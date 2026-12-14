@@ -17,6 +17,9 @@ You fill in one file (`.env`). You run one command (`make deploy`). At the end, 
 - Add-ons: local-path storage, cert-manager (own CA), metrics-server, Traefik ingress.
 - PostgreSQL 17 (CloudNativePG) with SSL.
 - DI with Keycloak login. The AI features are off.
+- The Analytic Engine ("cluster scanner"), so that DI can scan.
+- Demo endpoints with fake data (PostgreSQL, SMB share), registered in DI.
+- A DI API key and an MCP config, so that Claude can ask DI for data (see "MCP server").
 - A hostname of the form `di.<worker-ip>.nip.io`. You need no DNS entry.
 
 Time: about 11 to 12 minutes for a new cluster.
@@ -108,10 +111,12 @@ The command runs these phases:
 3. Add-ons and PostgreSQL.
 4. Secrets.
 5. Chart download and `override.yaml`.
-6. DI install.
-7. API key and MCP config (`build/mcp.json`).
-8. Smoke tests (25 checks).
-9. Time table and overview table.
+6. DI install (`helm upgrade --install` with the post-renderer).
+7. Analytic Engine (skip with `AE_ENABLED=false`).
+8. Demo data and registration in DI (skip with `DEMO_DATA_ENABLED=false`).
+9. API key and MCP config (`.mcp.json`).
+10. Smoke tests (25 checks).
+11. Time table and overview table.
 
 You can run `make deploy` again. It skips what exists and repairs what is missing. It is safe on a running cluster.
 
@@ -139,6 +144,8 @@ Show the table again at any time with `make overview`.
 | `make api-key` | Make a DI API key and the MCP client config `build/mcp.json` (part of deploy) |
 | `make demo-data` | Optional: deploy demo endpoints with fake data for DI scans (see below) |
 | `make demo-data-delete` | Remove the demo endpoints |
+| `make ae` | Install the Analytic Engine alone (part of deploy). `AE_FORCE=1` makes a new template |
+| `make ae-delete` | Remove the Analytic Engine |
 | `make ssh` | SSH to the master node |
 | `make delete` | **Destroy** the cluster VMs. You must type the cluster name |
 | `make rebuild` | Delete and deploy again from zero |
@@ -179,13 +186,17 @@ The most used ones:
 | `DI_BRAND` | `edi` | Chart brand. It sets the logo and licenses |
 | `DI_CHART_VERSION` | `5.2.0` | DI version |
 | `DI_HOST` | `di.<worker-ip>.nip.io` | Set your own DNS name if you have one |
+| `API_KEY_NAME`, `API_KEY_DAYS` | `di-k8s-mcp`, 90 | Name and validity of the DI API key (30, 90, 180, or 360 days) |
+| `AE_ENABLED`, `DEMO_DATA_ENABLED` | `true` | Switch the Analytic Engine and the demo data off |
 
 ## Files that the tool writes
 
 | Path | Content | In Git? |
 |---|---|---|
 | `cluster/<name>.kubeconfig` | Cluster access | No |
-| `build/` | Generated secrets, chart, `override.yaml`, backups | No |
+| `build/` | Generated secrets, chart, `override.yaml`, backups, `di-api-key`, `mcp.json`, `di-root-ca.crt` | No |
+| `.mcp.json` | MCP client config. It holds the API key | No |
+| `.claude/settings.local.json` | Sets `NODE_EXTRA_CA_CERTS` for Claude Code | No |
 | `~/.px-deploy/deployments/` | px-deploy state | No |
 
 Your `~/.kube/config` is not changed.
@@ -213,7 +224,7 @@ kubectl get pods -A
 
 ## Security notes
 
-- `.env`, `build/`, and `*.kubeconfig` hold secrets. They are in `.gitignore`.
+- `.env`, `build/`, `.mcp.json`, and `*.kubeconfig` hold secrets. They are in `.gitignore`.
 - The environment is for labs and demos. It has one PostgreSQL instance and one worker.
 - Flannel does not enforce NetworkPolicy.
 - The vCenter password is also written to `build/px-deploy-defaults.yml` (mode 600).
@@ -231,9 +242,10 @@ README.md          this guide
 .env-template      all settings (copy to .env)
 Makefile           the commands
 cluster/           px-deploy logic: create, delete, kubeconfig of the cluster
-scripts/           preflight, deploy, delete, secrets, verify, backup, overview
+scripts/           preflight, deploy, delete, secrets, verify, backup, overview, api-key
 addons/            storage, cert-manager, Traefik, PostgreSQL
 addons/demo-data/  optional demo endpoints with fake data (make demo-data)
+addons/analytic-engine/  Analytic Engine (cluster scanner) install (make ae)
 helm/              override template and the post-renderer plugin
 docs/              plan, findings, one note per component, images
 mock-chart/        small chart used to test the post-renderer
@@ -244,13 +256,29 @@ Background: `PLAN.md`, `docs/FINDINGS.md`, `docs/components/`.
 
 ## MCP server (ask DI for data)
 
-`make deploy` makes an API key and the file `build/mcp.json` (step 8). `make api-key` runs it alone.
-The DI portal has an MCP server at `https://<host>/api/mcp`. It has read-only tools, for example `list_data_sources`, `search_documents`, `list_policy_events`, and `get_portal_metrics`.
+DI has an MCP server. With it, Claude can read data from your DI, for example data sources, scans, policies, and risk.
 
-Start Claude Code with the config. The extra variable makes Node trust the cluster CA:
+**What `make deploy` does (phase 9, or `make api-key` alone):**
+1. It logs in to the portal as the Keycloak realm admin.
+2. It makes an API key (name `API_KEY_NAME`, role `DC_API`, `API_KEY_DAYS` days) with `POST /api/v1/api-keys`.
+3. It writes the files `.mcp.json` and `.claude/settings.local.json` in the repo folder. It also writes `build/mcp.json`, `build/di-api-key`, and `build/di-root-ca.crt`. All files have mode 600. Git ignores them.
 
+The command is safe to run again. It keeps the key while the key works. If the saved key is lost or invalid, it revokes the old key of the same name and makes a new one. The portal shows the token one time only.
+
+**How to use it:**
+1. Start Claude Code in the repo folder: `cd <repo> && claude`.
+2. Type `/mcp`. The server `di` must show as connected.
+3. Ask a question, for example: "List my DI data sources and their risk."
+
+**Tools (read only):** `list_data_sources`, `get_data_source`, `search_datasources`, `search_documents`, `list_elements`, `get_element`, `list_scans`, `list_policies`, `list_policy_events`, `get_policy_hits_statistic`, `list_regulations`, `list_data_categories`, `get_risk_config`, `get_sensitivity_config`, `get_portal_metrics`, and more (29 in total). The endpoint is `https://<host>/api/mcp` (streamable HTTP). The key goes in the header `Authorization: Bearer <key>`.
+
+**Use it from another folder or client:**
 ```
-NODE_EXTRA_CA_CERTS=build/di-root-ca.crt claude --mcp-config build/mcp.json
+NODE_EXTRA_CA_CERTS=<repo>/build/di-root-ca.crt claude --mcp-config <repo>/build/mcp.json
 ```
+The variable `NODE_EXTRA_CA_CERTS` is needed because the cluster has its own CA.
 
-Then ask, for example: "List my DI data sources and their risk." The files in `build/` hold the key. Git ignores them. The key is valid for `API_KEY_DAYS` days (default 90).
+**Manage the key:**
+- List keys: `GET /api/v1/api-keys`. Revoke a key: `POST /api/v1/api-keys/<id>/revoke` with `{"reason": "..."}`. You can also use the portal UI (Configuration, API keys).
+- The key expires after `API_KEY_DAYS` days. Run `make api-key` after that. If the key is revoked or expired, `make api-key` makes a new one.
+- Do not share `.mcp.json` or `build/mcp.json`. Both hold the key.

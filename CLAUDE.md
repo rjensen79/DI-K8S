@@ -61,7 +61,7 @@ Read `PLAN.md` first. Update the status column in `PLAN.md` when a component sta
   - The create response shows the token one time only. Do not store the token in Git.
   - Log in as the Keycloak realm admin first (see `addons/analytic-engine/di_login.py`).
   - One key, `di-k8s-key`, was created by hand.
-- The portal has an MCP server at `/api/mcp` (streamable HTTP, server `v5-dc-portal-mcp`, 29 read-only tools). It accepts the API key as `Authorization: Bearer <key>`. Client call: `NODE_EXTRA_CA_CERTS=build/di-root-ca.crt claude --mcp-config build/mcp.json`.
+- The portal has an MCP server at `/api/mcp` (streamable HTTP, server `v5-dc-portal-mcp`, 29 read-only tools). It accepts the API key as `Authorization: Bearer <key>`. The script writes `.mcp.json` and `.claude/settings.local.json` (both ignored by git). Claude Code started in the repo folder finds the server `di` by itself.
 - Parts of the guide were only summarized. Items marked `[VERIFY]` in the docs need a check against the live guide.
 - Data Manager, Collector, and Analytic Engine are not in the guide that we read.
 
@@ -82,5 +82,5 @@ Read `PLAN.md` first. Update the status column in `PLAN.md` when a component sta
 - Do not commit secrets, kubeconfig files, registry credentials, or generated keys. Add them to `.gitignore`.
 - Patch the chart with `helm template` and a post-renderer. Do not fork the chart.
 - Keep `PLAN.md`, `docs/FINDINGS.md`, and the component files up to date when decisions change.
-- Keep `README.md` up to date when code exists.
+- Keep `README.md` up to date when code exists. When you add, change, or remove a feature, command, setting, file, or `make deploy` step, update `README.md` in the same change. `README.md` must describe all features of this repo (commands, phases, settings, files, MCP, demo data, Analytic Engine). Check it before every commit.
 - Answer the user in Simplified Technical English (see the global instructions).

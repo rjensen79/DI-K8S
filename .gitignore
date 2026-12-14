@@ -7,3 +7,5 @@ secrets/
 cluster/build/
 __pycache__/
 *.pyc
+.mcp.json
+.claude/settings.local.json
