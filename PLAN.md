@@ -29,7 +29,7 @@ We build one component at a time. Each component has its own file in `docs/compo
 | 07 | [Verify and smoke tests](docs/components/07-verify.md) | 06 | done (2026-12-14): clean rebuild in 12 min, 25/25 checks pass |
 | 08 | [Day 2 and airgap](docs/components/08-day2-airgap.md) | 06 | started (2026-12-14): backup, upgrade, rotation tested; airgap and egress open |
 | 09 | [Demo data for DI scans](docs/components/09-demo-data.md) (optional) | 03 | postgres endpoint done (2026-12-14); smb endpoint done (Samba share, registered in DI): step 7 of `make deploy`; registered in DI by API (credential `pureuser` + datasource); open: DI detects no secrets (2026-12-14) |
-| 10 | [Analytic Engine](docs/components/10-analytic-engine.md) | 06 | done (2026-12-14): step 6 of `make deploy`; "cluster scanner" ONLINE; scan test open |
+| 10 | [Analytic Engine](docs/components/10-analytic-engine.md) | 06 | done (2026-12-14): step 6 of `make deploy`; "cluster scanner" ONLINE; scan test done (2026-12-14): 10 scans of the 5 demo datasources COMPLETED |
 
 Component 05 is the biggest risk. Start it early, in parallel with 01.
 

@@ -14,7 +14,7 @@ Components 01 to 07 and 10 are done. Component 09 is done for its two endpoints.
 
 - Live cluster (2026-12-14): `master-1` (10.225.115.163) and `node-1-1` (10.225.115.164), Kubernetes v1.35.6.
 - DI 5.2.0, brand `edi`, runs in namespace `di` (pods `frontend`, `keycloak`, `portal`). Host: `di.10-225-115-164.nip.io`.
-- Component 10 (Analytic Engine "cluster scanner") runs in namespace `di-ae`. It is step 6 of `make deploy`. The scan test is open.
+- Component 10 (Analytic Engine "cluster scanner") runs in namespace `di-ae`. It is step 6 of `make deploy`. The scan test is done (2026-12-14): all 5 demo datasources scanned with status COMPLETED.
 - Component 09 (demo data, namespace `demo-data`) has a PostgreSQL endpoint and an SMB share. It is step 7 of `make deploy`. A portal API call registers both in DI (credential `pureuser` and datasource).
 - Component 08: backup, restore, and rotation are tested. Airgap and egress restriction are open.
 - API key and MCP config are step 8 of `make deploy` (`make api-key`, `scripts/api-key.sh`). The script makes the key `di-k8s-mcp` (role `DC_API`, 90 days) and writes `build/mcp.json`. Tested with a `list_data_sources` call.

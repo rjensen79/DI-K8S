@@ -28,4 +28,8 @@
 
 ## Status
 - Done (2026-12-14): `make ae` (deployment renamed from `postgres` to `cluster scanner` through `PUT /api/scanner/management/edit/{id}`) -> `cp` and `scanner` Ready in about 70 s, deployment ONLINE, version 1.37.6, two active tokens.
-- Open: a scan of `demo-pg` (host `demo-pg-rw.demo-data.svc`). Record the result here.
+- Scan test done (2026-12-14): `addons/demo-data/scan.sh` scanned all 5 demo datasources through the "cluster scanner". Pods `cp` and `scanner` were Ready, with no restarts.
+  - STATISTIC scans 43-47 and STANDARD scans 48-52: all COMPLETED. Both rounds took 67 s in total.
+  - Classified elements (MCP `count_elements`): PostgreSQL `demo-pg-rw` 8, SMB `share` 45, `projects` 19, `public` 5, `backup` 1.
+  - PostgreSQL: risk medium, sensitivity critical.
+  - Errors: 20 parse errors in scan 48 (SMB `share`), none in the other scans. The files are `Customers/support-mails/mail-*.txt`. They start with `From:`/`To:`/`Subject:`, so `cp` reads them as e-mail. The e-mail parser rejects them ("The email file could not be processed"). The scan still completes, but DI does not classify these 20 files. This is a demo-data issue (component 09), not an engine issue. A possible fix: give the files full RFC 822 headers (`Date`, `Message-ID`, `MIME-Version`) or a body without mail headers. Not tested.
