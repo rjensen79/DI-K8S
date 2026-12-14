@@ -29,3 +29,7 @@ verify: ## Smoke tests: pods, certificates, HTTPS, Keycloak login (PKCE), portal
 .PHONY: rebuild
 rebuild: ## Build everything from zero (add DELETE=1 to destroy the old cluster first)
 	scripts/rebuild.sh $(if $(DELETE),--delete,)
+
+.PHONY: backup
+backup: ## Dump the DI databases to build/backups/ and test the restore (temporary databases)
+	scripts/backup-db.sh --test-restore

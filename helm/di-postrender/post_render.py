@@ -25,10 +25,17 @@ Patches:
      OpenShift assigns these from the namespace range. Vanilla Kubernetes does not, so images
      with a named or root user fail ("image has non-numeric user" or "will run as root").
      Group 0 matches the OpenShift convention for arbitrary user IDs.
-  6. Remaining *.openshift.io annotations are removed.
+  6. hash/<name> annotations (rollout triggers) get a stable hash of the Secret or ConfigMap data.
+     The chart looks them up with kind "Secrets" / "ConfigMaps" (plural). Helm 4 does not find
+     these, so the chart writes a RANDOM hash and every helm upgrade restarts all pods.
+     The hash comes from the object in the rendered stream, or else from the cluster (kubectl).
+  7. Remaining *.openshift.io annotations are removed.
 The script fails when an OpenShift-only apiVersion is left in the output.
 """
+import hashlib
+import json
 import os
+import subprocess
 import sys
 
 import yaml
@@ -154,6 +161,49 @@ def patch_pod_user(doc):
         pod["securityContext"] = sc
 
 
+_cluster_cache = {}
+
+
+def data_hash(obj_data):
+    return hashlib.sha256(json.dumps(obj_data or {}, sort_keys=True).encode()).hexdigest()
+
+
+def cluster_data_hash(name):
+    """Hash of .data of Secret/ConfigMap `name` in the release namespace, or a fixed value if unknown."""
+    if name in _cluster_cache:
+        return _cluster_cache[name]
+    result = data_hash({"unknown": name})  # stable fallback (no cluster access, object missing)
+    for kind in ("secret", "configmap"):
+        try:
+            out = subprocess.run(["kubectl", "-n", NAMESPACE, "get", kind, name, "-o", "json"],
+                                 capture_output=True, text=True, timeout=30)
+            if out.returncode == 0:
+                result = data_hash(json.loads(out.stdout).get("data"))
+                break
+        except (OSError, subprocess.TimeoutExpired, ValueError):
+            break
+    _cluster_cache[name] = result
+    return result
+
+
+def stabilize_hash_annotations(docs):
+    from_stream = {}
+    for d in docs:
+        if d.get("kind") in ("Secret", "ConfigMap"):
+            data = d.get("data") or d.get("stringData") or {}
+            from_stream[d["metadata"]["name"]] = data_hash(data)
+
+    def fix(ann):
+        for k in [k for k in (ann or {}) if k.startswith("hash/")]:
+            name = k[len("hash/"):]
+            ann[k] = from_stream.get(name) or cluster_data_hash(name)
+
+    for d in docs:
+        if d.get("kind") in ("Deployment", "StatefulSet", "DaemonSet"):
+            fix(d.get("metadata", {}).get("annotations"))
+            fix(d.get("spec", {}).get("template", {}).get("metadata", {}).get("annotations"))
+
+
 def strip_openshift_annotations(doc):
     ann = doc.get("metadata", {}).get("annotations")
     if not ann:
@@ -193,6 +243,7 @@ def main():
                 annotate_for_https_backend(d)
         strip_openshift_annotations(d)
         out.append(d)
+    stabilize_hash_annotations(out)
     left = [f'{d.get("kind")}/{d["metadata"]["name"]}' for d in out if "openshift.io" in d.get("apiVersion", "")]
     if left:
         sys.exit(f"post-render: OpenShift-only objects left: {left}")
