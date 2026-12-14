@@ -1,41 +1,41 @@
-# Targets for DI-K8S. Set KUBECONFIG to the cluster kubeconfig.
-.PHONY: addons
-addons: ## Install storage, cert-manager, metrics-server, CA issuer, ingress
-	addons/install.sh
+# DI on vanilla Kubernetes (vSphere). All settings are in .env (copy .env-template to .env).
+# Run "make help" for the list of targets. The usual order: make preflight, make deploy.
 
-.PHONY: secrets
-secrets: ## Create DI secrets and ConfigMaps (idempotent)
-	scripts/gen-secrets.sh
+.DEFAULT_GOAL := help
+.PHONY: help preflight deploy delete overview verify rebuild backup ssh addons secrets chart override install chart-check
 
-.PHONY: chart-check
-chart-check: ## Check chart + post-renderer on the cluster. Real: CHART="build/chart/onprem-openshift -f build/override.yaml" DRY_RUN_SERVER=1
-	helm/render-check.sh $(CHART)
+help: ## Show this help
+	@echo "Usage: make <target>"; echo
+	@awk -F':.*## ' '/^[a-zA-Z_-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-.PHONY: chart override
-chart: ## Pull the DI chart into build/chart (needs .env)
-	scripts/pull-chart.sh
-override: ## Write build/override.yaml from helm/override.yaml.tpl
-	scripts/render-override.sh
-
-.PHONY: install
-install: ## Install or upgrade DI (needs addons, secrets, chart, override)
-	@. scripts/load-env.sh; DI_NAMESPACE=$${DI_NAMESPACE:-di} helm upgrade --install onprem build/chart/onprem-openshift \
-	  -n $${DI_NAMESPACE:-di} -f build/override.yaml --post-renderer di-postrender --wait --timeout 10m
-
-.PHONY: verify
-verify: ## Smoke tests: pods, certificates, HTTPS, Keycloak login (PKCE), portal API with token
-	scripts/verify.sh
-
-.PHONY: deploy delete overview rebuild
+preflight: ## Check tools, .env, vCenter, and registry access (read-only)
+	scripts/preflight.sh
 deploy: ## Build the whole environment (cluster, add-ons, DI, tests) and print the overview table
 	scripts/deploy.sh
 delete: ## DESTROY the whole environment (cluster VMs in vCenter). Asks for the cluster name. YES=1 skips the question
 	scripts/delete.sh
 overview: ## Print URLs, user names, and passwords of all services
 	scripts/overview.sh
+verify: ## Smoke tests: pods, certificates, HTTPS, Keycloak login (PKCE), portal API with token
+	scripts/verify.sh
 rebuild: ## Delete (no question) and build again from zero
 	scripts/rebuild.sh --delete
-
-.PHONY: backup
 backup: ## Dump the DI databases to build/backups/ and test the restore (temporary databases)
 	scripts/backup-db.sh --test-restore
+ssh: ## SSH to the master node
+	scripts/cluster.sh connect
+
+# Single steps (deploy runs all of them in this order)
+addons: ## Step 2: storage, cert-manager, metrics-server, CA issuer, ingress, PostgreSQL
+	addons/install.sh
+secrets: ## Step 3: create the DI secrets and ConfigMaps (idempotent)
+	scripts/gen-secrets.sh
+chart: ## Step 4a: pull the DI chart into build/chart
+	scripts/pull-chart.sh
+override: ## Step 4b: write build/override.yaml from helm/override.yaml.tpl
+	scripts/render-override.sh
+install: ## Step 5: install or upgrade DI
+	@. scripts/load-env.sh; helm upgrade --install onprem build/chart/onprem-openshift -n $$DI_NAMESPACE \
+	  -f build/override.yaml --post-renderer di-postrender --wait --timeout 10m
+chart-check: ## Check chart + post-renderer on the cluster. CHART=<dir> (default: the mock chart)
+	helm/render-check.sh $(CHART)

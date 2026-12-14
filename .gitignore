@@ -4,4 +4,4 @@ build/
 *.pem
 secrets/
 .env
-inventory.yaml
+cluster/build/

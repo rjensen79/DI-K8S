@@ -5,8 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/load-env.sh
-NS="${DI_NAMESPACE:-di}"
-K8S_SIMPLE_DIR="${K8S_SIMPLE_DIR:-$HOME/Git/k8s-simple}"; CLUSTER_NAME="${CLUSTER_NAME:-${USER}-di}"
+NS="$DI_NAMESPACE"
 sec() { kubectl -n "$NS" get secret "$1" -o jsonpath="{.data.$2}" | base64 -d; }
 
 export DI_HOST; DI_HOST=$(kubectl -n "$NS" get ingress frontend -o jsonpath='{.spec.rules[0].host}')
@@ -14,7 +13,7 @@ export DI_RP DI_RU DI_MP DI_MU DI_PP DI_KP
 DI_RU=$(sec keycloak-realm-admin username);  DI_RP=$(sec keycloak-realm-admin password)
 DI_MU=$(sec keycloak-master-admin username); DI_MP=$(sec keycloak-master-admin password)
 DI_PP=$(sec di-pg-app password);             DI_KP=$(sec di-pg-keycloak password)
-export DI_KUBECONFIG="${KUBECONFIG:-$K8S_SIMPLE_DIR/$CLUSTER_NAME.kubeconfig}" DI_CLUSTER="$CLUSTER_NAME" DI_K8S_DIR="$K8S_SIMPLE_DIR" DI_NS="$NS"
+export DI_KUBECONFIG="$KUBECONFIG" DI_CLUSTER="$CLUSTER_NAME" DI_ROOT="$DI_ROOT" DI_NS="$NS"
 export DI_MASTER_IP; DI_MASTER_IP=$(kubectl get nodes -l node-role.kubernetes.io/control-plane -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
 
 python3 -I - <<'PY'
@@ -48,6 +47,6 @@ print(f"""
  Cluster:
    kubeconfig   {e["DI_KUBECONFIG"]}
    kubectl      kubectl --kubeconfig {e["DI_KUBECONFIG"]} get pods -n {e["DI_NS"]}
-   master SSH   make -C {e["DI_K8S_DIR"]} connect NAME={e["DI_CLUSTER"]}     (master {e["DI_MASTER_IP"]})
+   master SSH   make ssh     (master {e["DI_MASTER_IP"]}, run in {e["DI_ROOT"]})
 """)
 PY

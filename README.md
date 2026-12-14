@@ -1,0 +1,218 @@
+# DI-K8S: Data Intelligence on vanilla Kubernetes
+
+This repo builds a Kubernetes cluster on vSphere. It then installs Everpure Data Intelligence (DI) 5.2.0 on it.
+You fill in one file (`.env`). You run one command (`make deploy`). At the end, you get a table with the URLs, user names, and passwords.
+
+![make deploy output](docs/images/deploy-overview.png)
+
+*Example output. Your values differ. The passwords are hidden in this picture.*
+
+![DI dashboard](docs/images/di-dashboard.png)
+
+*The DI dashboard after the first login.*
+
+## What you get
+
+- A kubeadm cluster: 1 master (4 vCPU, 8 GB) and 1 worker (8 vCPU, 32 GB). You can change the sizes.
+- Add-ons: local-path storage, cert-manager (own CA), metrics-server, Traefik ingress.
+- PostgreSQL 17 (CloudNativePG) with SSL.
+- DI with Keycloak login. The AI features are off.
+- A hostname of the form `di.<worker-ip>.nip.io`. You need no DNS entry.
+
+Time: about 11 to 12 minutes for a new cluster.
+
+## What you must get first (the to-do list)
+
+### 1. Tools on your computer (macOS or Linux)
+
+| Tool | Note |
+|---|---|
+| `make`, `curl`, `jq`, `python3`, `openssl` | Standard tools |
+| `kubectl` | Any recent version |
+| `helm` | Version 4 or newer |
+| Docker | Must be running |
+| `px-deploy` | See step 2 |
+
+### 2. Install px-deploy (one time)
+
+px-deploy creates the VMs. Run the installer:
+
+```bash
+curl https://raw.githubusercontent.com/PureStorage-OpenConnect/px-deploy/master/install.sh | bash
+```
+
+This makes the Docker image `px-deploy` and the folder `~/.px-deploy`.
+Then make the VM template in vSphere (one time per vCenter):
+
+```bash
+px-deploy vsphere-init
+```
+
+If the template exists already, skip this step. Ask your vSphere admin for its name.
+
+### 3. Get the vSphere values from your vSphere admin
+
+Ask for these values:
+
+| Value | `.env` variable |
+|---|---|
+| vCenter host name | `VSPHERE_HOST` |
+| User name and password (can create VMs) | `VSPHERE_USER`, `VSPHERE_PASSWORD` |
+| Datacenter | `VSPHERE_DATACENTER` |
+| Cluster or host (compute resource) | `VSPHERE_COMPUTE_RESOURCE` |
+| Resource pool | `VSPHERE_RESOURCE_POOL` |
+| Datastore (SSD) | `VSPHERE_DATASTORE` |
+| Network (must give DHCP addresses) | `VSPHERE_NETWORK` |
+| Name of the VM template | `VSPHERE_TEMPLATE` |
+
+The VMs need DHCP and access to the internet. The browser must reach port 443 on the worker VM.
+
+### 4. Get the registry credentials
+
+Ask your Everpure contact for a user name and password for the registry `repo-docker.1touch.io`.
+Also ask for the DI brand name. The default is `edi`.
+
+### 5. Clone the repo and make your `.env`
+
+```bash
+git clone git@github.com:rjensen79/DI-K8S.git
+cd DI-K8S
+cp .env-template .env
+chmod 600 .env
+```
+
+Open `.env` in an editor. Replace each `YOUR_...` value. The file explains every variable.
+`.env` is in `.gitignore`. Never commit it.
+
+> Write passwords as they are. Do not add quotes. A `$` sign in a password is allowed.
+
+### 6. Check the setup
+
+```bash
+make preflight
+```
+
+This command only reads. It checks the tools, Docker, `.env`, vCenter, the registry login, and the chart version.
+Fix each `FAIL` line. When you see `READY: run make deploy`, go to the next step.
+
+## Deploy
+
+```bash
+make deploy
+```
+
+The command runs these phases:
+
+1. Preflight checks.
+2. Cluster (skipped if it exists already).
+3. Add-ons and PostgreSQL.
+4. Secrets.
+5. Chart download and `override.yaml`.
+6. DI install.
+7. Smoke tests (25 checks).
+8. Time table and overview table.
+
+You can run `make deploy` again. It skips what exists and repairs what is missing. It is safe on a running cluster.
+
+## Log in
+
+Open the DI URL from the overview table. Use the user `admin` and the password from the table.
+The certificate comes from our own CA. The browser shows a warning. Click through it, or trust the CA:
+
+```bash
+kubectl --kubeconfig cluster/<CLUSTER_NAME>.kubeconfig get secret -n cert-manager di-root-ca \
+  -o jsonpath='{.data.tls\.crt}' | base64 -d > di-root-ca.crt
+```
+
+Show the table again at any time with `make overview`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `make preflight` | Check tools, `.env`, vCenter, and registry (read-only) |
+| `make deploy` | Build everything and print the overview |
+| `make overview` | Print URLs, users, and passwords |
+| `make verify` | Run the smoke tests |
+| `make backup` | Dump the DI databases and test the restore |
+| `make ssh` | SSH to the master node |
+| `make delete` | **Destroy** the cluster VMs. You must type the cluster name |
+| `make rebuild` | Delete and deploy again from zero |
+| `make help` | List all commands |
+
+Single steps: `make addons`, `make secrets`, `make chart`, `make override`, `make install`.
+
+## Settings
+
+All settings are in `.env`. See `.env-template` for the full list and the defaults.
+The most used ones:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CLUSTER_NAME` | `<your user>-di` | Name of the cluster. It must be unique in the vCenter |
+| `WORKER_CPU`, `WORKER_MEMORY_GB` | 8, 32 | Worker size |
+| `MASTER_CPU`, `MASTER_MEMORY_GB` | 4, 8 | Master size |
+| `DI_BRAND` | `edi` | Chart brand. It sets the logo and licenses |
+| `DI_CHART_VERSION` | `5.2.0` | DI version |
+| `DI_HOST` | `di.<worker-ip>.nip.io` | Set your own DNS name if you have one |
+
+## Files that the tool writes
+
+| Path | Content | In Git? |
+|---|---|---|
+| `cluster/<name>.kubeconfig` | Cluster access | No |
+| `build/` | Generated secrets, chart, `override.yaml`, backups | No |
+| `~/.px-deploy/deployments/` | px-deploy state | No |
+
+Your `~/.kube/config` is not changed.
+
+## Troubleshooting
+
+| Problem | Action |
+|---|---|
+| `FAIL ... is not set` | Edit `.env`. Replace the `YOUR_...` value |
+| `Registry login` fails (401) | Check `REGISTRY_USER` and `REGISTRY_PASSWORD`. Ask your Everpure contact |
+| `Chart ... exists` fails | Check `DI_BRAND` and `DI_CHART_VERSION` |
+| vCenter does not answer | Check `VSPHERE_HOST`, the VPN, and the network |
+| px-deploy version error | Keep `PXD_CREATE_ARGS=--ignore_version` in `.env` |
+| VMs get no IP address | The network needs DHCP. Ask your vSphere admin |
+| Browser cannot reach the URL | Check that port 443 is open from your computer to the worker VM |
+| The UI shows other brand logos | Set `DI_BRAND=edi` and run `make install` |
+| Name already exists in vCenter | Change `CLUSTER_NAME` |
+
+For a pod problem, use the kubeconfig in `cluster/`:
+
+```bash
+export KUBECONFIG=$PWD/cluster/<CLUSTER_NAME>.kubeconfig
+kubectl get pods -A
+```
+
+## Security notes
+
+- `.env`, `build/`, and `*.kubeconfig` hold secrets. They are in `.gitignore`.
+- The environment is for labs and demos. It has one PostgreSQL instance and one worker.
+- Flannel does not enforce NetworkPolicy.
+- The vCenter password is also written to `build/px-deploy-defaults.yml` (mode 600).
+
+## Known limits
+
+- Airgap install and egress restriction are not tested.
+- The login and the API are tested by script. The UI functions are not fully tested in a browser.
+- Data Manager, Collector, and Analytic Engine are not in scope.
+
+## Repo layout
+
+```
+README.md          this guide
+.env-template      all settings (copy to .env)
+Makefile           the commands
+cluster/           px-deploy logic: create, delete, kubeconfig of the cluster
+scripts/           preflight, deploy, delete, secrets, verify, backup, overview
+addons/            storage, cert-manager, Traefik, PostgreSQL
+helm/              override template and the post-renderer plugin
+docs/              plan, findings, one note per component, images
+mock-chart/        small chart used to test the post-renderer
+```
+
+The DI chart is not changed. A Helm post-renderer converts the OpenShift parts (Routes, Service CA) to Ingress and cert-manager.
+Background: `PLAN.md`, `docs/FINDINGS.md`, `docs/components/`.

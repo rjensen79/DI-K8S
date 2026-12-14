@@ -9,7 +9,7 @@ DI needs only 1.6-3.6 CPU. The extra load is PostgreSQL, ingress, cert-manager, 
 - k8s-simple already takes `NAME` (and `WORKER_CPU`, `WORKER_MEMORY`) on the command line. We need no copy of the template, unless we change it. Do not change k8s-simple.
 
 ## Tasks
-1. Create `inventory.example.yaml` with `workers`, `worker_cpu`, `worker_memory`.
+1. (Done) All settings live in `.env`: `WORKER_CPU`, `WORKER_MEMORY_GB`, `MASTER_*`.
 2. Use the default `nodes: 1` and `NODES=2` (workers + 1) in a copy of the template named for DI.
 3. Use a separate `NAME` (for example `$(USER)-di`) so it does not collide with other clusters.
 4. Run `make deploy verify` from k8s-simple. Confirm with the user first (shared vCenter).

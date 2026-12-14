@@ -45,17 +45,19 @@ Component 05 is the biggest risk. Start it early, in parallel with 01.
 
 Tested: `make overview` prints the table. `make delete` cancels on a wrong answer and on no input (the real delete ran earlier in the clean rebuild test). `make deploy` on the existing cluster skips creation, changes no pod (287 s), passes 25 of 25 checks, and prints the table. `make deploy` on a missing cluster is the rebuild path (718 s).
 
-## Proposed repo layout
+## Repo layout
 ```
 DI-K8S/
-  PLAN.md, docs/            plan, findings, component notes
-  inventory.example.yaml    one input file (host, brand, version, IdP, AI, sizes)
-  Makefile                  make cluster | addons | db | secrets | chart | install | verify
-  scripts/                  preflight.sh, gen-secrets.sh, verify.sh
-  addons/                   Helm values and manifests for component 02
-  helm/                     override.yaml template, post-render patches (component 05)
+  README.md                 guide for external users
+  .env-template             the one input file (copy to .env)
+  Makefile                  make preflight | deploy | delete | overview | verify | ...
+  cluster/                  own copy of the px-deploy cluster logic (no k8s-simple needed)
+  scripts/                  preflight, deploy, delete, secrets, verify, backup, ...
+  addons/                   Helm values and manifests for component 02/03
+  helm/                     override template, post-renderer plugin (component 05)
+  docs/                     findings, component notes, images
 ```
-`~/Git/k8s-simple` stays a separate repo. DI-K8S calls it (path set in the inventory) or copies its template.
+The repo is self-contained. It does not need `~/Git/k8s-simple`.
 
 ## Open questions (needed before the matching component)
 1. Registry credentials for `repo-docker.1touch.io`, and the correct `<brand>` and version. (05)

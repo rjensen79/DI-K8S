@@ -1,9 +1,0 @@
-# Copy to inventory.yaml (untracked) and edit. Flat "key: value" lines only.
-namespace: di
-# Public host name. Leave empty to build <di>.<worker-ip-with-dashes>.nip.io from the cluster.
-host: ""
-# Tenant for the portal (tenants.json). The DB name is the portal database.
-tenant_name: default
-keycloak_admin_user: admin
-keycloak_admin_email: admin@example.com
-# Registry credentials are in .env (see .env-template), not here.

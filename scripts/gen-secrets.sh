@@ -1,36 +1,25 @@
 #!/usr/bin/env bash
 # Creates every Secret and ConfigMap that the DI chart needs. Idempotent:
 # an object that exists is not changed, so passwords and keys stay the same on rerun.
-# Usage: KUBECONFIG=<file> scripts/gen-secrets.sh [inventory.yaml]
+# Usage: scripts/gen-secrets.sh      (settings come from .env)
 # Names and keys come from the DI guide summary and the real 5.2.0 chart (templates/_validation.tpl).
 # Items marked [VERIFY] are not confirmed. SMK_DB_MASTER_KEYS: format v<N>:<base64> (from the portal error message). Key size 32 bytes is a guess.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Credentials come from .env (ignored by Git). See .env-template.
 . scripts/load-env.sh
-INV="${1:-inventory.yaml}"
-[ -f "$INV" ] || INV=inventory.example.yaml
-
-inv() { # inv <key> <default>: read "key: value" from the flat inventory file
-  local v; v=$(sed -n -E "s/^$1:[[:space:]]*\"?([^\"#]*)\"?[[:space:]]*(#.*)?$/\1/p" "$INV" | head -1 | sed -E 's/[[:space:]]+$//')
-  echo "${v:-$2}"
-}
 exists() { kubectl -n "$NS" get "$1" "$2" >/dev/null 2>&1; }
 # genpw: 20 chars with upper, lower, digit, special (policy: 10-64 chars) [VERIFY]
 genpw() { echo "$(openssl rand -base64 24 | tr -d '/+=' | head -c 16)aZ9!"; }
 
-NS=$(inv namespace di)
-TENANT_NAME=$(inv tenant_name default)
-KC_USER=$(inv keycloak_admin_user admin)
-KC_EMAIL=$(inv keycloak_admin_email admin@example.com)
-REG_SERVER="${REGISTRY_SERVER:-repo-docker.1touch.io}"
+NS="$DI_NAMESPACE"
+TENANT_NAME="$DI_TENANT_NAME"
+KC_USER="$KEYCLOAK_ADMIN_USER"
+KC_EMAIL="$KEYCLOAK_ADMIN_EMAIL"
+REG_SERVER="$REGISTRY_SERVER"
 REG_USER="${REGISTRY_USER:-}"
 REG_PASS="${REGISTRY_PASSWORD:-}"
-HOST=$(inv host "")
-if [ -z "$HOST" ]; then
-  IP=$(kubectl get nodes -l node-role.kubernetes.io/worker -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
-  HOST="di.${IP//./-}.nip.io"
-fi
+HOST=$(di_host)
 
 kubectl get ns "$NS" >/dev/null 2>&1 || kubectl create ns "$NS"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT

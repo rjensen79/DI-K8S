@@ -18,4 +18,33 @@ if [ -f "$_di_env" ]; then
     export "$_k=$_v"
   done < "$_di_env"
 fi
+# Repo root = the folder that holds .env (or the repo root when .env is missing)
+if [ -n "${BASH_SOURCE[0]:-}" ]; then DI_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; else DI_ROOT="$PWD"; fi
+export DI_ROOT
+
+# Defaults for every setting that is not set in .env. The meaning of each value is in .env-template.
+: "${CLUSTER_NAME:=${USER}-di}"
+: "${DI_NAMESPACE:=di}"
+: "${DI_TENANT_NAME:=default}"
+: "${KEYCLOAK_ADMIN_USER:=admin}"
+: "${KEYCLOAK_ADMIN_EMAIL:=admin@example.com}"
+: "${REGISTRY_SERVER:=repo-docker.1touch.io}"
+: "${DI_BRAND:=edi}"
+: "${DI_CHART_VERSION:=5.2.0}"
+: "${MASTER_CPU:=4}"
+: "${MASTER_MEMORY_GB:=8}"
+: "${WORKER_CPU:=8}"
+: "${WORKER_MEMORY_GB:=32}"
+: "${KUBECONFIG:=$DI_ROOT/cluster/$CLUSTER_NAME.kubeconfig}"
+export CLUSTER_NAME DI_NAMESPACE DI_TENANT_NAME KEYCLOAK_ADMIN_USER KEYCLOAK_ADMIN_EMAIL REGISTRY_SERVER \
+  DI_BRAND DI_CHART_VERSION MASTER_CPU MASTER_MEMORY_GB WORKER_CPU WORKER_MEMORY_GB KUBECONFIG
+
+# di_host: the public host name. DI_HOST from .env, or di.<worker-ip-with-dashes>.nip.io from the cluster.
+di_host() {
+  if [ -n "${DI_HOST:-}" ]; then echo "$DI_HOST"; return; fi
+  local ip
+  ip=$(kubectl get nodes -l node-role.kubernetes.io/worker -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
+  echo "di.${ip//./-}.nip.io"
+}
+
 unset _di_env _line _k _v

@@ -6,15 +6,18 @@ This file gives guidance to Claude Code (claude.ai/code) when it works with code
 
 This repository will automate the install of a vanilla Kubernetes cluster and Data Intelligence (DI) 5.2.0 on it.
 The DI install guide is written for OpenShift. We adapt it to vanilla Kubernetes (kubeadm).
-The base cluster comes from `~/Git/k8s-simple` (px-deploy on vSphere, Staines), with more workers.
+The base cluster is built with px-deploy on vSphere. The logic is in `cluster/` (adapted from k8s-simple).
 
 ## Status
 
-Planning only. No code exists yet. The plan is in these files:
+Components 01 to 07 are done. Component 08 is partly done (backup, restore, rotation tested; airgap and egress restriction are open).
+The repo is self-contained. An external user fills `.env`, then runs `make preflight` and `make deploy`. See `README.md`.
 
 - `PLAN.md`: component table, repo layout, and open questions.
-- `docs/FINDINGS.md`: findings from the DI guide and the base cluster, and the gaps between them.
-- `docs/components/01-*.md` to `08-*.md`: one file per component. Work on one component at a time.
+- `docs/FINDINGS.md`: findings from the DI guide and the base cluster.
+- `docs/components/01-*.md` to `08-*.md`: one file per component.
+- All settings are in `.env` (template: `.env-template`). Defaults are in `scripts/load-env.sh`.
+- `cluster/` holds our own px-deploy logic. `scripts/gen-px-defaults.sh` builds the px-deploy settings from `.env`.
 
 Read `PLAN.md` first. Update the status column in `PLAN.md` when a component starts or ends.
 
@@ -56,7 +59,7 @@ Component 05 is the main risk. Start it early.
 ## Guidelines
 
 - The target is a shared vSphere environment. Confirm with the user before you run `make deploy`, `make delete`, or any command that changes vCenter or a live cluster.
-- Do not change `~/Git/k8s-simple` without the user's approval. Prefer a copy of its template with a different `NAME` (for example `$(USER)-di`).
+- Do not change `~/Git/k8s-simple` without the user's approval. This repo no longer needs it.
 - Do not commit secrets, kubeconfig files, registry credentials, or generated keys. Add them to `.gitignore`.
 - Patch the chart with `helm template` and a post-renderer. Do not fork the chart.
 - Keep `PLAN.md`, `docs/FINDINGS.md`, and the component files up to date when decisions change.
