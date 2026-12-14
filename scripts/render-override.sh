@@ -12,5 +12,5 @@ if [ -z "$HOST" ]; then
   HOST="di.${IP//./-}.nip.io"
 fi
 mkdir -p build
-sed -e "s|__HOST__|${HOST}|" -e "s|__BRAND__|${DI_BRAND:-ibm}|" helm/override.yaml.tpl > build/override.yaml
+sed -e "s|__HOST__|${HOST}|" -e "s|__BRAND__|${DI_BRAND:-edi}|" helm/override.yaml.tpl > build/override.yaml
 echo "Wrote build/override.yaml (host: $HOST)"

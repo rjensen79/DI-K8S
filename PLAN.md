@@ -13,7 +13,8 @@ Decisions:
   - Network: nodes have direct internet access. Port 443 from the Mac is expected open.
   - Goal: lab demo, rebuild on demand. No HA.
   - No live access to the DI guide. Items marked `[VERIFY]` stay open.
-  - Registry credentials: not yet available. Component 05 waits for them.
+  - Registry credentials: available (in `.env`).
+  - Brand: `edi` (changed from `ibm` on 2026-12-14). `ibm` shows IBM logos and an IBM license "5.0" in the UI. `edi` shows neither.
 
 We build one component at a time. Each component has its own file in `docs/components/`, with a goal, tasks, inputs, outputs, and a "done" check.
 
@@ -29,6 +30,18 @@ We build one component at a time. Each component has its own file in `docs/compo
 | 08 | [Day 2 and airgap](docs/components/08-day2-airgap.md) | 06 | started (2026-12-14): backup, upgrade, rotation tested; airgap and egress open |
 
 Component 05 is the biggest risk. Start it early, in parallel with 01.
+
+## Requirements from the user (open)
+1. **One Makefile to deploy and delete the whole environment.** `make deploy` builds everything. `make delete` removes everything. (Today: `make rebuild DELETE=1` and the k8s-simple targets. There are no plain `deploy` and `delete` targets in this repo.)
+2. **Overview at the end of `make deploy`.** It lists every service the user can open, with the URL, user name, and password. Example of the layout (values come from the cluster, not from files in Git):
+
+   | Service | URL | Username | Password |
+   |---|---|---|---|
+   | DI (realm `onprem`) | https://\<host\>/ | admin | \<from secret `keycloak-realm-admin`\> |
+   | Keycloak master admin | https://\<host\>/keycloak/admin/master/console/ | admin | \<from secret `keycloak-master-admin`\> |
+
+   Add more rows when more services are exposed (for example PostgreSQL or a registry, if the user can reach them). Read the passwords from the cluster secrets at the end of the run. Do not store them in Git. Print the table to the terminal only.
+3. `make delete` must ask for confirmation, because it destroys VMs in the shared vCenter.
 
 ## Proposed repo layout
 ```
