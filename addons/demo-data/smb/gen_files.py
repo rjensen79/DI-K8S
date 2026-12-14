@@ -59,7 +59,9 @@ table("Customers/customers.csv", ["id", "name", "email", "phone", "dob", "addres
 for i in range(1, 21):
     n = name()
     put(f"Customers/support-mails/mail-{i:03d}.txt",
-        f"From: {email(n)}\nTo: support@example-corp.com\nSubject: Problem with my order\n\n"
+        # No mail headers (From:/To:/Subject:/Date:): the DI content processor detects message/rfc822 and then fails with
+        # "Email content is not recognized". A ticket layout is read as plain text. No R call changes, so other files stay the same.
+        f"SUPPORT TICKET {i:03d}\nCustomer e-mail: {email(n)}\nQueue: support\nTopic: Problem with my order\n\n"
         f"Hello, I am {n}. My card {card()} was charged twice. Please call me on {phone()}.\n"
         f"My address is {addr()}. My SSN for the refund form is {ssn()}.\n")
 # Health

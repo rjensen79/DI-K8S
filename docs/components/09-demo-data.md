@@ -33,7 +33,7 @@ All calls are under `/api` with the Bearer token of the Keycloak realm admin (sa
 ## Endpoint: smb
 - Samba (`ghcr.io/servercontainers/samba`, SMB share `share`, user `pureuser` / `pureuser`). Deployment `demo-smb`, Service `demo-smb.demo-data:445`, NodePort `demo-smb-ext` on 30445. Data is on a 2 Gi `local-path` volume.
 - Seed: Job `demo-smb-seed` runs `gen_files.py` (ConfigMap `demo-smb-gen`) in a Python image. It writes about 50 files (CSV, TXT, JSON) with a fixed seed.
-- Folders: `HR` (500 employees with SSN, salary; contracts), `Finance` (1000 valid cards and IBANs, payment log), `Customers` (2000 customers, support mails with PII in text), `Health` (800 patients with ICD-10, visit notes), `IT` (passwords, AWS keys, DB password).
+- Folders: `HR` (500 employees with SSN, salary; contracts), `Finance` (1000 valid cards and IBANs, payment log), `Customers` (2000 customers, support tickets with PII in text), `Health` (800 patients with ICD-10, visit notes), `IT` (passwords, AWS keys, DB password).
 - Registered in DI with the same credential `pureuser` (product `SMB`, provider `ON_PREM`). An SMB error is a warning only.
 - Tested (2026-12-14): `gen_files.py` runs, all cards pass Luhn, all IBANs pass mod-97. Deployed on the live cluster: the Samba pod runs, `smbclient` lists the folders as `pureuser`, and the Job wrote 48 files.
 - DI accepted the datasource with product `SMB` and params `{host, share}` (the UI form has only Host and Share, no port). The credential `pureuser` is linked. If the portal refuses the params in another DI version, the script prints a warning. Set `DEMO_SMB_PARAMS` (JSON) to change them.
@@ -62,7 +62,7 @@ All calls are under `/api` with the Bearer token of the Keycloak realm admin (sa
 - Detected element names are `PASSPORT_NUMBER` and `DRIVER_LICENSE` (no locale suffix), `ZIP_CODE_EN-US`, `NATIONAL_INSURANCE_NUMBER_EN-GB`, `POSTCODE_EN-GB`. Policy hits after the scans: SSN 43, PCI 20, IBAN 18, HIPAA 26, bulk data 20, stale payment 16, contact bundle 10, GDPR 2, secrets 0.
 - Secrets (2026-12-14, tested): the DEFAULT scan policy has `classifierSettings: null`. The scan policy accepts `{"type":"CUSTOM","classifiers":[ids incl. SECRETS_CLASSIFIER]}` (`POST /api/scan-policies/{id}`; PUT is not supported). A scan with it still found no secrets: the content processor logs `Found: 0 PIIs` for .env and .pem files, also for a real RSA key, an AWS key pair, and a JWT. So the secrets classifier does not run in this setup. We restored the DEFAULT scan policy after the test.
 - Open: DI detects no secrets (`IT/`, `DevOps/`, `backup` share, PostgreSQL `ops`). Both secrets policies ("Secrets in Plain Text - Tokens and Keys" and the prebuilt "Exposed Secrets") have 0 hits. A CUSTOM scan policy with `SECRETS_CLASSIFIER` does not help. Find out why the classifier does not run.
-- Open: the content processor logs `The email file could not be processed` (HTTP 500) for some small .txt files. The cause is not known.
+- Fixed (2026-12-14): the content processor rejected the 20 files `Customers/support-mails/mail-*.txt` ("The email file could not be processed", HTTP 500), because the `From:`/`To:`/`Subject:` lines look like e-mail. `gen_files.py` now writes support tickets without mail headers. The scan has 0 parse errors and DI classifies the files.
 
 ## Ideas for more endpoints
 MySQL, an S3 bucket (MinIO) with files that hold PII, a MongoDB. Add each as a new folder.
