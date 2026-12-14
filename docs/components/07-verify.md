@@ -16,7 +16,7 @@
 - The health check `https://<host>/api/actuator/health` returns 401, not `{"status":"UP"}`: the portal needs a token there. We check health inside the pod instead.
 - Limit of the API check: the portal has no cheap authenticated endpoint that we know. We call `/api/version` (404). A 404 with a token and a 401 without a token prove that authentication works. `/api/users/me` returns 500 (`EmptyConfiguration`, the optional user-management module is not configured). No functional test of scans, data sources, or the UI in a browser yet.
 - Lesson: Keycloak imports the realm only once. The first install used a wrong `tenant_id` in the realm, and the portal answered `Unknown tenant`. After the fix in `portal-tenants-config` we deleted the realm (`DELETE /keycloak/admin/realms/onprem` with the master admin) and restarted Keycloak. If the tenant ID changes, do the same.
-- Clean rebuild (task 5), done 2026-12-14 with the user's approval: `make rebuild DELETE=1` (`scripts/rebuild.sh --delete`). It destroyed `rjensen-di` and built everything again. The smoke tests passed 25 of 25.
+- Clean rebuild (task 5), done 2026-12-14 with the user's approval: `make rebuild` (`scripts/rebuild.sh --delete`, now also `make delete` then `make deploy`). It destroyed `rjensen-di` and built everything again. The smoke tests passed 25 of 25.
 
   | Phase | Time |
   |---|---|

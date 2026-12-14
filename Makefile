@@ -26,9 +26,15 @@ install: ## Install or upgrade DI (needs addons, secrets, chart, override)
 verify: ## Smoke tests: pods, certificates, HTTPS, Keycloak login (PKCE), portal API with token
 	scripts/verify.sh
 
-.PHONY: rebuild
-rebuild: ## Build everything from zero (add DELETE=1 to destroy the old cluster first)
-	scripts/rebuild.sh $(if $(DELETE),--delete,)
+.PHONY: deploy delete overview rebuild
+deploy: ## Build the whole environment (cluster, add-ons, DI, tests) and print the overview table
+	scripts/deploy.sh
+delete: ## DESTROY the whole environment (cluster VMs in vCenter). Asks for the cluster name. YES=1 skips the question
+	scripts/delete.sh
+overview: ## Print URLs, user names, and passwords of all services
+	scripts/overview.sh
+rebuild: ## Delete (no question) and build again from zero
+	scripts/rebuild.sh --delete
 
 .PHONY: backup
 backup: ## Dump the DI databases to build/backups/ and test the restore (temporary databases)

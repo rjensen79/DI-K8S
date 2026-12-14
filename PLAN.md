@@ -31,8 +31,8 @@ We build one component at a time. Each component has its own file in `docs/compo
 
 Component 05 is the biggest risk. Start it early, in parallel with 01.
 
-## Requirements from the user (open)
-1. **One Makefile to deploy and delete the whole environment.** `make deploy` builds everything. `make delete` removes everything. (Today: `make rebuild DELETE=1` and the k8s-simple targets. There are no plain `deploy` and `delete` targets in this repo.)
+## Requirements from the user (done 2026-12-14)
+1. **One Makefile to deploy and delete the whole environment.** `make deploy` builds everything. `make delete` removes everything. Built: `make deploy` (`scripts/deploy.sh`), `make delete` (`scripts/delete.sh`), `make overview` (`scripts/overview.sh`), and `make rebuild` (delete without a question, then deploy).
 2. **Overview at the end of `make deploy`.** It lists every service the user can open, with the URL, user name, and password. Example of the layout (values come from the cluster, not from files in Git):
 
    | Service | URL | Username | Password |
@@ -41,7 +41,9 @@ Component 05 is the biggest risk. Start it early, in parallel with 01.
    | Keycloak master admin | https://\<host\>/keycloak/admin/master/console/ | admin | \<from secret `keycloak-master-admin`\> |
 
    Add more rows when more services are exposed (for example PostgreSQL or a registry, if the user can reach them). Read the passwords from the cluster secrets at the end of the run. Do not store them in Git. Print the table to the terminal only.
-3. `make delete` must ask for confirmation, because it destroys VMs in the shared vCenter.
+3. `make delete` asks you to type the cluster name, because it destroys VMs in the shared vCenter. `YES=1 make delete` skips the question.
+
+Tested: `make overview` prints the table. `make delete` cancels on a wrong answer and on no input (the real delete ran earlier in the clean rebuild test). `make deploy` on the existing cluster skips creation, changes no pod (287 s), passes 25 of 25 checks, and prints the table. `make deploy` on a missing cluster is the rebuild path (718 s).
 
 ## Proposed repo layout
 ```
