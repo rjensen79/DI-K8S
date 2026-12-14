@@ -10,7 +10,7 @@ The base cluster is built with px-deploy on vSphere. The logic is in `cluster/` 
 
 ## Status
 
-Components 01 to 07 are done. Optional component 09 (demo data for DI scans, `make demo-data`) has a PostgreSQL endpoint. Component 10 (Analytic Engine "cluster scanner") is step 6 of `make deploy`. Component 08 is partly done (backup, restore, rotation tested; airgap and egress restriction are open).
+Components 01 to 07 are done. Component 09 (demo data for DI scans, `make demo-data`) has a PostgreSQL endpoint. It is step 7 of `make deploy` and is registered in DI through the portal API (credential `pureuser` and datasource). Component 10 (Analytic Engine "cluster scanner") is step 6 of `make deploy`. Component 08 is partly done (backup, restore, rotation tested; airgap and egress restriction are open).
 The repo is self-contained. An external user fills `.env`, then runs `make preflight` and `make deploy`. See `README.md`.
 
 - `PLAN.md`: component table, repo layout, and open questions.
