@@ -51,5 +51,14 @@ PW=$(kubectl -n "$NS" get secret keycloak-realm-admin -o jsonpath='{.data.passwo
 USERNAME=$(kubectl -n "$NS" get secret keycloak-realm-admin -o jsonpath='{.data.username}' | base64 -d)
 DI_TEST_PASSWORD="$PW" python3 -I scripts/login-test.py "$HOST" "$USERNAME" "$TMP/ca.crt" || FAIL=1
 
+if [ "$AE_ENABLED" = true ] && kubectl get ns "$AE_NAMESPACE" >/dev/null 2>&1; then
+  echo "== Analytic Engine ($AE_DEPLOYMENT_NAME)"
+  for d in cp scanner; do
+    check "Deployment $d available ($AE_NAMESPACE)" kubectl -n "$AE_NAMESPACE" wait deploy/$d --for=condition=Available --timeout=20s
+  done
+  AE_ST=$(DI_PASSWORD="$PW" helm/di-postrender/.venv/bin/python -I addons/analytic-engine/status.py "$HOST" "$USERNAME" "$TMP/ca.crt" "$AE_DEPLOYMENT_NAME" 2>&1 | tail -1)
+  [ "$AE_ST" = ONLINE ] && pass "Portal shows deployment '$AE_DEPLOYMENT_NAME' ONLINE" || fail "Portal shows deployment '$AE_DEPLOYMENT_NAME' as '$AE_ST'"
+fi
+
 echo; [ "$FAIL" = 0 ] && echo "ALL CHECKS PASSED" || echo "SOME CHECKS FAILED"
 exit "$FAIL"

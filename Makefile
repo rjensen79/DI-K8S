@@ -2,7 +2,7 @@
 # Run "make help" for the list of targets. The usual order: make preflight, make deploy.
 
 .DEFAULT_GOAL := help
-.PHONY: help preflight deploy delete overview verify rebuild backup ssh addons secrets chart override install chart-check demo-data demo-data-delete
+.PHONY: help preflight deploy delete overview verify rebuild backup ssh addons secrets chart override install chart-check demo-data demo-data-delete ae ae-delete
 
 help: ## Show this help
 	@echo "Usage: make <target>"; echo
@@ -29,6 +29,11 @@ demo-data: ## Optional: demo endpoints with fake data for DI scans (PostgreSQL, 
 	@. scripts/load-env.sh; addons/demo-data/install.sh $(ONLY)
 demo-data-delete: ## Remove all demo endpoints (namespace demo-data)
 	@. scripts/load-env.sh; kubectl delete ns demo-data --ignore-not-found
+
+ae: ## Optional: install the Analytic Engine in Kubernetes (gets the template from the portal API). TEMPLATE=<file> to use a downloaded one
+	@. scripts/load-env.sh; addons/analytic-engine/install.sh $(TEMPLATE)
+ae-delete: ## Remove the Analytic Engine (namespace di-ae)
+	@. scripts/load-env.sh; addons/analytic-engine/install.sh --delete
 
 # Single steps (deploy runs all of them in this order)
 addons: ## Step 2: storage, cert-manager, metrics-server, CA issuer, ingress, PostgreSQL

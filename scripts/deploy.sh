@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the whole environment: cluster, add-ons, PostgreSQL, secrets, DI, smoke tests, overview.
+# Builds the whole environment: cluster, add-ons, PostgreSQL, secrets, DI, Analytic Engine, smoke tests, overview.
 # Safe to run again: an existing cluster is kept, and every step is idempotent.
 # All settings come from .env (see .env-template).
 # Usage: scripts/deploy.sh
@@ -29,7 +29,10 @@ phase "4 Chart and override";       scripts/pull-chart.sh; scripts/render-overri
 phase "5 Install DI"
 helm upgrade --install onprem build/chart/onprem-openshift -n "$DI_NAMESPACE" \
   -f build/override.yaml --post-renderer di-postrender --wait --timeout 10m
-phase "6 Smoke tests";              scripts/verify.sh
+if [ "$AE_ENABLED" = true ]; then
+  phase "6 Analytic Engine ($AE_DEPLOYMENT_NAME)"; addons/analytic-engine/install.sh
+fi
+phase "7 Smoke tests";              scripts/verify.sh
 phase "done"
 echo; echo "=== Time per phase"; printf '%s\n' "${TIMES[@]}"; echo "TOTAL: $(( $(date +%s) - T0 ))s"
 scripts/overview.sh

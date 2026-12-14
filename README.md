@@ -216,7 +216,7 @@ kubectl get pods -A
 
 - Airgap install and egress restriction are not tested.
 - The login and the API are tested by script. The UI functions are not fully tested in a browser.
-- Data Manager, Collector, and Analytic Engine are not in scope.
+- Data Manager and Collector are not in scope. The Analytic Engine ("cluster scanner") is part of `make deploy`; skip it with `AE_ENABLED=false`. See `docs/components/10-analytic-engine.md`.
 
 ## Repo layout
 

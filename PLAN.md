@@ -29,6 +29,7 @@ We build one component at a time. Each component has its own file in `docs/compo
 | 07 | [Verify and smoke tests](docs/components/07-verify.md) | 06 | done (2026-12-14): clean rebuild in 12 min, 25/25 checks pass |
 | 08 | [Day 2 and airgap](docs/components/08-day2-airgap.md) | 06 | started (2026-12-14): backup, upgrade, rotation tested; airgap and egress open |
 | 09 | [Demo data for DI scans](docs/components/09-demo-data.md) (optional) | 03 | postgres endpoint done (2026-12-14): `make demo-data` |
+| 10 | [Analytic Engine](docs/components/10-analytic-engine.md) | 06 | done (2026-12-14): step 6 of `make deploy`; "cluster scanner" ONLINE; scan test open |
 
 Component 05 is the biggest risk. Start it early, in parallel with 01.
 

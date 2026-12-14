@@ -19,6 +19,8 @@ if kubectl -n demo-data get secret demo-pg-app >/dev/null 2>&1; then
   DI_DEMO_PG_USER=$(kubectl -n demo-data get secret demo-pg-app -o jsonpath='{.data.username}' | base64 -d)
   DI_DEMO_PG_PASS=$(kubectl -n demo-data get secret demo-pg-app -o jsonpath='{.data.password}' | base64 -d)
 fi
+export DI_AE=""
+if [ "$AE_ENABLED" = true ] && kubectl get ns "$AE_NAMESPACE" >/dev/null 2>&1; then DI_AE="$AE_DEPLOYMENT_NAME (namespace $AE_NAMESPACE: cp, scanner)"; fi
 export DI_KUBECONFIG="$KUBECONFIG" DI_CLUSTER="$CLUSTER_NAME" DI_ROOT="$DI_ROOT" DI_NS="$NS"
 export DI_MASTER_IP; DI_MASTER_IP=$(kubectl get nodes -l node-role.kubernetes.io/control-plane -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
 
@@ -33,6 +35,8 @@ rows = [
 ]
 if e["DI_DEMO_PG_USER"]:
     rows.append(("Demo PostgreSQL (fake data, for DI scans)", "demo-pg-rw.demo-data.svc.cluster.local:5432/demo", e["DI_DEMO_PG_USER"], e["DI_DEMO_PG_PASS"]))
+if e["DI_AE"]:
+    rows.append(("Analytic Engine", e["DI_AE"], "-", "-"))
 head = ("Service", "URL", "Username", "Password")
 w = [max(len(r[i]) for r in [head] + rows) for i in range(4)]
 line = "+" + "+".join("-" * (x + 2) for x in w) + "+"
