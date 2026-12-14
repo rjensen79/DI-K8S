@@ -3,6 +3,7 @@
 # Usage: KUBECONFIG=<file> addons/install-ingress.sh
 set -euo pipefail
 cd "$(dirname "$0")"
+if [ -f ../.env ]; then set -a; . ../.env; set +a; fi
 source versions.env
 NODE_IP=$(kubectl get nodes -l node-role.kubernetes.io/worker -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
 helm repo add traefik https://traefik.github.io/charts --force-update >/dev/null

@@ -5,6 +5,8 @@
 # Names and keys come from the summarized DI guide. Items marked [VERIFY] are not confirmed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Credentials come from .env (ignored by Git). See .env-template.
+if [ -f .env ]; then set -a; . ./.env; set +a; fi
 INV="${1:-inventory.yaml}"
 [ -f "$INV" ] || INV=inventory.example.yaml
 
@@ -20,9 +22,9 @@ NS=$(inv namespace di)
 TENANT_NAME=$(inv tenant_name default)
 KC_USER=$(inv keycloak_admin_user admin)
 KC_EMAIL=$(inv keycloak_admin_email admin@example.com)
-REG_SERVER=$(inv registry_server repo-docker.1touch.io)
-REG_USER=$(inv registry_user "")
-REG_PASS=$(inv registry_password "")
+REG_SERVER="${REGISTRY_SERVER:-repo-docker.1touch.io}"
+REG_USER="${REGISTRY_USER:-}"
+REG_PASS="${REGISTRY_PASSWORD:-}"
 HOST=$(inv host "")
 if [ -z "$HOST" ]; then
   IP=$(kubectl get nodes -l node-role.kubernetes.io/worker -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
@@ -89,7 +91,7 @@ if [ -n "$REG_USER" ] && [ -n "$REG_PASS" ]; then
   exists secret onprem-image-pull || kubectl -n "$NS" create secret docker-registry onprem-image-pull \
     --docker-server="$REG_SERVER" --docker-username="$REG_USER" --docker-password="$REG_PASS"
 else
-  echo "NOTE: no registry credentials in $INV. Skipped onprem-image-pull."
+  echo "NOTE: REGISTRY_USER or REGISTRY_PASSWORD is empty in .env. Skipped onprem-image-pull."
 fi
 
 echo "Host: $HOST   Namespace: $NS"

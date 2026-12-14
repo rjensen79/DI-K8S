@@ -3,6 +3,7 @@
 # Usage: KUBECONFIG=<file> addons/install-base.sh
 set -euo pipefail
 cd "$(dirname "$0")"
+if [ -f ../.env ]; then set -a; . ../.env; set +a; fi
 source versions.env
 
 kubectl apply -f "https://raw.githubusercontent.com/rancher/local-path-provisioner/${LOCAL_PATH_VERSION}/deploy/local-path-storage.yaml"

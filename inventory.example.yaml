@@ -6,7 +6,4 @@ host: ""
 tenant_name: default
 keycloak_admin_user: admin
 keycloak_admin_email: admin@example.com
-# Registry credentials for repo-docker.1touch.io. Leave empty until you have them.
-registry_server: repo-docker.1touch.io
-registry_user: ""
-registry_password: ""
+# Registry credentials are in .env (see .env-template), not here.
