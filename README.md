@@ -109,8 +109,9 @@ The command runs these phases:
 4. Secrets.
 5. Chart download and `override.yaml`.
 6. DI install.
-7. Smoke tests (25 checks).
-8. Time table and overview table.
+7. API key and MCP config (`build/mcp.json`).
+8. Smoke tests (25 checks).
+9. Time table and overview table.
 
 You can run `make deploy` again. It skips what exists and repairs what is missing. It is safe on a running cluster.
 
@@ -135,6 +136,7 @@ Show the table again at any time with `make overview`.
 | `make overview` | Print URLs, users, and passwords |
 | `make verify` | Run the smoke tests |
 | `make backup` | Dump the DI databases and test the restore |
+| `make api-key` | Make a DI API key and the MCP client config `build/mcp.json` (part of deploy) |
 | `make demo-data` | Optional: deploy demo endpoints with fake data for DI scans (see below) |
 | `make demo-data-delete` | Remove the demo endpoints |
 | `make ssh` | SSH to the master node |
@@ -239,3 +241,16 @@ mock-chart/        small chart used to test the post-renderer
 
 The DI chart is not changed. A Helm post-renderer converts the OpenShift parts (Routes, Service CA) to Ingress and cert-manager.
 Background: `PLAN.md`, `docs/FINDINGS.md`, `docs/components/`.
+
+## MCP server (ask DI for data)
+
+`make deploy` makes an API key and the file `build/mcp.json` (step 8). `make api-key` runs it alone.
+The DI portal has an MCP server at `https://<host>/api/mcp`. It has read-only tools, for example `list_data_sources`, `search_documents`, `list_policy_events`, and `get_portal_metrics`.
+
+Start Claude Code with the config. The extra variable makes Node trust the cluster CA:
+
+```
+NODE_EXTRA_CA_CERTS=build/di-root-ca.crt claude --mcp-config build/mcp.json
+```
+
+Then ask, for example: "List my DI data sources and their risk." The files in `build/` hold the key. Git ignores them. The key is valid for `API_KEY_DAYS` days (default 90).

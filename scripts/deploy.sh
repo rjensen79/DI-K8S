@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the whole environment: cluster, add-ons, PostgreSQL, secrets, DI, Analytic Engine, demo data (PostgreSQL, SMB), smoke tests, overview.
+# Builds the whole environment: cluster, add-ons, PostgreSQL, secrets, DI, Analytic Engine, demo data (PostgreSQL, SMB), API key + MCP config, smoke tests, overview.
 # Safe to run again: an existing cluster is kept, and every step is idempotent.
 # All settings come from .env (see .env-template).
 # Usage: scripts/deploy.sh
@@ -35,7 +35,8 @@ fi
 if [ "$DEMO_DATA_ENABLED" = true ]; then
   phase "7 Demo data (PostgreSQL, SMB share, DI datasources)"; addons/demo-data/install.sh
 fi
-phase "8 Smoke tests";              scripts/verify.sh
+phase "8 API key and MCP config";    scripts/api-key.sh
+phase "9 Smoke tests";              scripts/verify.sh
 phase "done"
 echo; echo "=== Time per phase"; printf '%s\n' "${TIMES[@]}"; echo "TOTAL: $(( $(date +%s) - T0 ))s"
 scripts/overview.sh

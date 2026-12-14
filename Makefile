@@ -2,7 +2,7 @@
 # Run "make help" for the list of targets. The usual order: make preflight, make deploy.
 
 .DEFAULT_GOAL := help
-.PHONY: help preflight deploy delete overview verify rebuild backup ssh addons secrets chart override install chart-check demo-data demo-data-delete ae ae-delete
+.PHONY: help preflight deploy delete overview verify rebuild backup ssh addons secrets chart override install chart-check demo-data demo-data-delete ae ae-delete api-key
 
 help: ## Show this help
 	@echo "Usage: make <target>"; echo
@@ -30,6 +30,8 @@ demo-data: ## Demo endpoints with fake data for DI scans (PostgreSQL + SMB share
 demo-data-delete: ## Remove all demo endpoints (namespace demo-data)
 	@. scripts/load-env.sh; kubectl delete ns demo-data --ignore-not-found
 
+api-key: ## Make a DI API key (role DC_API) and the MCP client config build/mcp.json. Part of deploy
+	@. scripts/load-env.sh; scripts/api-key.sh
 ae: ## Optional: install the Analytic Engine in Kubernetes (gets the template from the portal API). TEMPLATE=<file> to use a downloaded one
 	@. scripts/load-env.sh; addons/analytic-engine/install.sh $(TEMPLATE)
 ae-delete: ## Remove the Analytic Engine (namespace di-ae)
