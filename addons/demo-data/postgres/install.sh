@@ -14,7 +14,7 @@ sed "s|POSTGRES_IMAGE|${POSTGRES_IMAGE}|" demo-db.yaml | kubectl apply -f -
 kubectl -n $NS wait cluster/demo-pg --for=condition=Ready --timeout=600s
 
 # Seed: a Job runs psql with the SQL from a ConfigMap. The SQL skips itself when the data exists.
-kubectl -n $NS create configmap demo-seed --from-file=seed.sql=seed.sql --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n $NS create configmap demo-seed --from-file=seed.sql=seed.sql --from-file=seed-extra.sql=seed-extra.sql --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n $NS delete job demo-seed --ignore-not-found --wait
 kubectl apply -f - <<YAML
 apiVersion: batch/v1
@@ -31,7 +31,7 @@ spec:
       containers:
         - name: psql
           image: ${POSTGRES_IMAGE}
-          command: ["psql", "-X", "-f", "/seed/seed.sql"]
+          command: ["sh", "-c", "psql -X -f /seed/seed.sql && psql -X -f /seed/seed-extra.sql"]
           env:
             - { name: PGHOST, value: demo-pg-rw }
             - { name: PGDATABASE, value: demo }
@@ -49,4 +49,4 @@ echo
 echo "Demo database ready."
 echo "  In the cluster : host demo-pg-rw.$NS.svc.cluster.local  port 5432  database demo"
 echo "  User / password: pureuser / pureuser"
-echo "  Schemas        : crm, hr, health, finance, shop"
+echo "  Schemas        : crm, hr, health, finance, shop, eu, legal, ops, archive"

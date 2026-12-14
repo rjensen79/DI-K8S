@@ -16,3 +16,7 @@ done
 # Register the endpoints in DI (credential + datasource, through the portal API). Skips with a note if DI or the scanner is missing.
 echo "=== demo-data: register in DI"
 ./register-di.sh
+
+# Demo policies that match the data (policies.sh). They need DI; a skip is not an error.
+echo "=== demo-data: policies in DI"
+./policies.sh

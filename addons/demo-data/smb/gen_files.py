@@ -79,5 +79,35 @@ put("IT/passwords.txt", "".join(f"{s}: user={u} password={p}\n" for s, u, p in [
 put("IT/config.json", json.dumps({"db": {"host": "db01.example.com", "user": "app", "password": "S3cr3t-Db-Pass"},
                                     "aws_access_key_id": "AKIAIOSFODNN7EXAMPLE",
                                     "aws_secret_access_key": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"}, indent=2))
+# ---- Extra demo data (own random generator: the files above stay the same) ----
+R = random.Random(2026)
+import string, time
+def rid(n, chars=string.ascii_letters + string.digits): return "".join(R.choice(chars) for _ in range(n))
+def ni():  # UK National Insurance number: 2 letters, 6 digits, A-D
+    return R.choice("ABCEGHJKLMNPRSTWXYZ") + R.choice("ABCEGHJKLMNPRSTWXYZ") + f"{R.randint(0, 999999):06d}" + R.choice("ABCD")
+def ukpost(): return f"{R.choice(['SW', 'EC', 'M', 'B', 'LS', 'EH'])}{R.randint(1, 20)} {R.randint(1, 9)}{R.choice('ABDEFGHJLNPQRSTUWXYZ')}{R.choice('ABDEFGHJLNPQRSTUWXYZ')}"
+def old(path, year):  # set modified and access time to an old date (for the stale data policy)
+    t = time.mktime((year, R.randint(1, 12), R.randint(1, 28), 12, 0, 0, 0, 0, -1)); os.utime(os.path.join(root, path), (t, t))
+# Legal: ID documents (US passport, driver license)
+table("Legal/id-documents.csv", ["name", "dob", "passport_no", "driver_license", "state", "address"],
+      [(name(), dob(), f"{R.randint(100000000, 999999999)}", f"{R.choice(string.ascii_uppercase)}{R.randint(1000000, 9999999)}", R.choice(CITY)[1], addr()) for _ in range(300)])
+# Marketing: leads with e-mail, phone, ZIP code (contact data, low risk but a GDPR/CCPA topic)
+table("Marketing/leads.csv", ["name", "email", "phone", "street", "zip", "campaign"],
+      [(n := name(), email(n), phone(), f"{R.randint(1, 9999)} {R.choice(STREET)} Ave", f"{R.randint(10000, 99999)}", R.choice(["spring", "summer", "black-friday"])) for _ in range(1500)])
+# UK: GDPR data (NI number, UK postcode, UK phone)
+table("UK/staff-uk.csv", ["name", "email", "ni_number", "postcode", "dob", "salary_gbp"],
+      [(n := name(), email(n), ni(), ukpost(), dob(), R.randint(25, 120) * 1000) for _ in range(400)])
+# DevOps: secrets in plain text (fake values, right format)
+put("DevOps/deploy.env", "".join(f"{k}={v}\n" for k, v in [
+    ("GITHUB_TOKEN", "ghp_" + rid(36)), ("SLACK_BOT_TOKEN", f"xoxb-{R.randint(10**11, 10**12)}-{R.randint(10**11, 10**12)}-{rid(24)}"),
+    ("AWS_ACCESS_KEY_ID", "AKIA" + rid(16, string.ascii_uppercase + string.digits)), ("AWS_SECRET_ACCESS_KEY", rid(40)),
+    ("STRIPE_API_KEY", "sk_live_" + rid(24)), ("DB_PASSWORD", "Pr0d-" + rid(12))]))
+put("DevOps/id_rsa", "-----BEGIN RSA PRIVATE KEY-----\n" + "".join(rid(64, string.ascii_letters + string.digits + "+/") + "\n" for _ in range(25)) + "-----END RSA PRIVATE KEY-----\n")
+# Archive: old files with PII (modified 2016-2019). They are stale data.
+for i in range(1, 16):
+    n = name(); f = f"Archive/2018-customers/customer-{i:03d}.txt"
+    put(f, f"Customer record\nName: {n}\nEmail: {email(n)}\nSSN: {ssn()}\nCard: {card()}\nDOB: {dob()}\n"); old(f, R.randint(2016, 2019))
+table("Archive/legacy-payroll-2017.csv", ["name", "ssn", "iban", "salary_usd"], [(name(), ssn(), iban(), R.randint(30, 150) * 1000) for _ in range(300)])
+old("Archive/legacy-payroll-2017.csv", 2017)
 put("README.txt", "Demo file share. All data is fake and random. Lab use only.\n")
 print("files written:", sum(len(f) for _, _, f in os.walk(root)))

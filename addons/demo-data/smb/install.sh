@@ -44,4 +44,4 @@ echo
 echo "Demo file share ready."
 echo "  In the cluster : \\\\demo-smb.$NS.svc.cluster.local\\share   (port 445)"
 echo "  User / password: pureuser / pureuser"
-echo "  Folders        : HR, Finance, Customers, Health, IT"
+echo "  Folders        : HR, Finance, Customers, Health, IT, Legal, Marketing, UK, DevOps, Archive"

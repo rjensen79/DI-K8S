@@ -39,5 +39,15 @@ All calls are under `/api` with the Bearer token of the Keycloak realm admin (sa
 - DI accepted the datasource with product `SMB` and params `{host, share}` (the UI form has only Host and Share, no port). The credential `pureuser` is linked. If the portal refuses the params in another DI version, the script prints a warning. Set `DEMO_SMB_PARAMS` (JSON) to change them.
 - Open: no scan of the share is run yet.
 
+## Extra data and policies (2026-12-14)
+- PostgreSQL: `seed-extra.sql` (second psql call in Job `demo-seed`, guard: schema `eu`). Schemas `eu` (1500 UK customers: NI number, UK postcode, IBAN), `legal` (800: passport, driver license, ZIP), `ops` (150 rows with fake API keys, AWS keys, GitHub tokens), `archive` (1200 old customers with SSN and card). Tested in a PostgreSQL 17 container, incl. a second run.
+- SMB: `gen_files.py` has a second random generator (seed 2026), so the old files do not change. New folders: `Legal`, `Marketing`, `UK`, `DevOps` (deploy.env, id_rsa), `Archive` (files with mtime 2016-2019).
+- Policies: `policies.py` (called by `policies.sh`, last step of `install.sh`) makes 10 policies through `POST /api/policies` (update: `POST /api/policies/{id}`, status: `POST /api/policies/{id}/status` with `{status}`; PUT and PATCH are not supported), then sets the 3 prebuilt policies to ACTIVE. A policy name may hold only letters, digits, spaces, hyphens, and underscores. Rule format: `executionCriteria.conditions[].group{logic, conditions[{field, operator, value}]}`. Fields used: `EL_DATAELEMENT`, `EL_DATACATEGORY`, `EL_SENSITIVEVALUE`, `EL_NOT_ACCESSED` (ms).
+- Detected data elements before the change: BIRTHDAY, CC_EXPIRES, CC_NUMBER, EMAIL_ADDRESS, FULL_NAME, GIVEN_NAME, IBAN, PHONE_NUMBER, SOCIAL_SECURITY_NUMBER_EN-US, STREET_ADDRESS, SURNAME. DI has no classifier for ICD-10 or medication, so the HIPAA policy uses name/SSN plus date of birth.
+- Tested on the live DI (2026-12-14): create, update (second run), and activate work. The API accepts `applicableFrameworks` such as `PCI-DSS`. Data is loaded on both endpoints.
+- Scans (2026-12-14): a STANDARD scan after the data change did not see the new PostgreSQL schemas (DI keeps the schema list from earlier). A STATISTIC scan (`POST /scans/datasources/{id}/run`, `{"scanType":"STATISTIC"}`) refreshes it. Then a STANDARD scan covers all 10 schemas. Do this after you add a schema.
+- Detected element names are `PASSPORT_NUMBER` and `DRIVER_LICENSE` (no locale suffix), `ZIP_CODE_EN-US`, `NATIONAL_INSURANCE_NUMBER_EN-GB`, `POSTCODE_EN-GB`. Policy hits after the scans: SSN 43, PCI 20, IBAN 18, HIPAA 26, bulk data 20, stale payment 16, contact bundle 10, GDPR 2, secrets 0.
+- Open: the secrets are not detected: the DEFAULT scan policy does not run `SECRETS_CLASSIFIER`, so both secrets policies have 0 hits. Find how to enable it. The secrets in `IT/` were not detected by the first scan: check if the secrets classifier runs in the scan policy.
+
 ## Ideas for more endpoints
 MySQL, an S3 bucket (MinIO) with files that hold PII, a MongoDB. Add each as a new folder.
