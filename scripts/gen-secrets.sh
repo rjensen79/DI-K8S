@@ -48,11 +48,14 @@ done
 
 # --- portal-secrets
 if ! exists secret portal-secrets; then
+  # One password for keystore and truststore: the chart feeds CERT_STORE_PASSWORD (truststore reader in the
+  # portal) from TLS_KEYSTORE_PASSWORD. Different passwords give "Failed to load truststore" in the UI.
+  TLS_PW=$(genpw)
   openssl genrsa -out "$TMP/token.key" 2048 2>/dev/null
   openssl rsa -in "$TMP/token.key" -pubout -out "$TMP/token.pub" 2>/dev/null
   kubectl -n "$NS" create secret generic portal-secrets \
     --from-file=TOKEN_KEY="$TMP/token.key" --from-file=TOKEN_PUBLIC_KEY="$TMP/token.pub" \
-    --from-literal=TLS_KEYSTORE_PASSWORD="$(genpw)" --from-literal=TLS_TRUSTSTORE_PASSWORD="$(genpw)" \
+    --from-literal=TLS_KEYSTORE_PASSWORD="$TLS_PW" --from-literal=TLS_TRUSTSTORE_PASSWORD="$TLS_PW" \
     --from-literal=SMK_DB_MASTER_KEYS="v1:$(openssl rand -base64 32)" \
     --from-literal=AGENT_TEMPLATES_DOCKER_REGISTRY="$REG_SERVER" \
     --from-literal=AGENT_TEMPLATES_DOCKER_USERNAME="${REG_USER:-unset}" \
