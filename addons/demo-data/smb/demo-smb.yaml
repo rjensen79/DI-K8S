@@ -18,6 +18,19 @@ spec:
     requests:
       storage: 2Gi
 ---
+# Volume for the extra shares (public, projects, backup).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: demo-smb-extra
+  namespace: demo-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -39,6 +52,11 @@ spec:
             - { name: ACCOUNT_pureuser, value: pureuser }
             - { name: UID_pureuser, value: "1000" }
             - { name: SAMBA_VOLUME_CONFIG_share, value: "[share]; path=/shares/share; valid users = pureuser; guest ok = no; read only = no; browseable = yes" }
+            # Extra shares with different risk. public: low (no personal data, guests may read). projects: medium (business contacts, login needed).
+            # backup: critical (cards, SSN, secrets) and open to guests with write access (worst case on purpose).
+            - { name: SAMBA_VOLUME_CONFIG_public, value: "[public]; path=/shares/extra/public; guest ok = yes; read only = yes; browseable = yes" }
+            - { name: SAMBA_VOLUME_CONFIG_projects, value: "[projects]; path=/shares/extra/projects; valid users = pureuser; guest ok = no; read only = no; browseable = yes" }
+            - { name: SAMBA_VOLUME_CONFIG_backup, value: "[backup]; path=/shares/extra/backup; guest ok = yes; read only = no; browseable = yes" }
             - { name: WSDD2_DISABLE, value: "1" }
             - { name: AVAHI_DISABLE, value: "1" }
           ports:
@@ -51,7 +69,10 @@ spec:
             limits: { memory: 512Mi }
           volumeMounts:
             - { name: data, mountPath: /shares/share }
+            - { name: extra, mountPath: /shares/extra }
       volumes:
+        - name: extra
+          persistentVolumeClaim: { claimName: demo-smb-extra }
         - name: data
           persistentVolumeClaim: { claimName: demo-smb-data }
 ---

@@ -20,3 +20,7 @@ echo "=== demo-data: register in DI"
 # Demo policies that match the data (policies.sh). They need DI; a skip is not an error.
 echo "=== demo-data: policies in DI"
 ./policies.sh
+
+# Scan the demo datasources, so risk, sensitivity, and policy hits are there (scan.sh).
+echo "=== demo-data: scan in DI"
+./scan.sh

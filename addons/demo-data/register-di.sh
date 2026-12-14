@@ -24,4 +24,4 @@ export DEMO_PG_PASSWORD=$(kubectl -n demo-data get secret demo-pg-app -o jsonpat
 
 "$venv/bin/python" -I "$here/register-di.py" "$(di_host)" "$DI_USER" "$TMP/ca.crt" "$AE_DEPLOYMENT_NAME" \
   demo-pg-rw.demo-data.svc.cluster.local 5432 demo "$DEMO_PG_USER" \
-  $(kubectl -n demo-data get deploy demo-smb >/dev/null 2>&1 && echo demo-smb.demo-data.svc.cluster.local 445 share)
+  $(kubectl -n demo-data get deploy demo-smb >/dev/null 2>&1 && echo demo-smb.demo-data.svc.cluster.local 445 share,public,projects,backup)

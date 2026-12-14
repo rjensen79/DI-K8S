@@ -99,31 +99,32 @@ try:
 except ApiError as e:
     sys.exit(str(e))
 
-# 4. SMB share datasource + link (same credential). An error here is only a warning.
+# 4. SMB share datasources + link (same credential). smb_share can be a comma-separated list. An error is only a warning.
 if smb:
-    smb_host, smb_port, smb_share = smb
-    params = json.loads(os.environ["DEMO_SMB_PARAMS"]) if os.environ.get("DEMO_SMB_PARAMS") else \
-        {"host": smb_host, "share": smb_share}
-    try:
-        _, dss = call("GET", "/datasources")
-        # The portal builds the name itself. Look for an SMB datasource of this host first.
-        old = [d for d in dss["datasourceBasicViews"] if smb_host in d["name"] and smb_share in d["name"]]
-        if old:
-            print(f"SMB datasource '{old[0]['name']}' exists ({old[0]['id']}).")
-            ds_id = old[0]["id"]
-            _, d = call("GET", f"/datasources/{ds_id}")
-            if d.get("credentialId") != cred_id:
+    smb_host, smb_port, smb_shares = smb
+    for smb_share in smb_shares.split(","):
+        params = json.loads(os.environ["DEMO_SMB_PARAMS"]) if os.environ.get("DEMO_SMB_PARAMS") else \
+            {"host": smb_host, "share": smb_share}
+        try:
+            _, dss = call("GET", "/datasources")
+            # The portal builds the name itself (smb://<host>/<share>). Look for an SMB datasource of this host and share first.
+            old = [d for d in dss["datasourceBasicViews"] if smb_host in d["name"] and d["name"].endswith("/" + smb_share)]
+            if old:
+                print(f"SMB datasource '{old[0]['name']}' exists ({old[0]['id']}).")
+                ds_id = old[0]["id"]
+                _, d = call("GET", f"/datasources/{ds_id}")
+                if d.get("credentialId") != cred_id:
+                    call("POST", f"/credentials/{cred_id}/assign/{ds_id}")
+                    print("Credential linked to the datasource.")
+            else:
+                _, res = call("POST", "/datasources", {
+                    "scannerId": scanner_id,
+                    "resource": {"product": {"name": "SMB", "provider": "ON_PREM"}},
+                    "connection": {"params": params}})
+                ds_id = res.get("id") or res.get("datasourceId")
+                print(f"SMB datasource '{smb_share}' created ({ds_id}).")
                 call("POST", f"/credentials/{cred_id}/assign/{ds_id}")
                 print("Credential linked to the datasource.")
-        else:
-            _, res = call("POST", "/datasources", {
-                "scannerId": scanner_id,
-                "resource": {"product": {"name": "SMB", "provider": "ON_PREM"}},
-                "connection": {"params": params}})
-            ds_id = res.get("id") or res.get("datasourceId")
-            print(f"SMB datasource created ({ds_id}).")
-            call("POST", f"/credentials/{cred_id}/assign/{ds_id}")
-            print("Credential linked to the datasource.")
-    except ApiError as e:
-        print(f"WARNING: SMB datasource not registered. {e}\n"
-              f"  Params used: {json.dumps(params)}. Set DEMO_SMB_PARAMS in the environment to change them, or add it in the DI portal.")
+        except ApiError as e:
+            print(f"WARNING: SMB datasource '{smb_share}' not registered. {e}\n"
+                  f"  Params used: {json.dumps(params)}. Set DEMO_SMB_PARAMS in the environment to change them, or add it in the DI portal.")

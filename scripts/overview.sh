@@ -35,7 +35,8 @@ rows = [
     ("Keycloak admin console (master)", f"https://{h}/keycloak/admin/master/console/",       e["DI_MU"], e["DI_MP"]),
 ]
 if e["DI_DEMO_SMB_USER"]:
-    rows.append(("Demo SMB file share (fake data, for DI scans)", r"\\demo-smb.demo-data.svc.cluster.local\share", e["DI_DEMO_SMB_USER"], e["DI_DEMO_SMB_PASS"]))
+    for sh, risk in (("share", ""), ("public", " (sensitivity low)"), ("projects", " (sensitivity high)"), ("backup", " (sensitivity critical)")):
+        rows.append((f"Demo SMB share {sh}{risk} (fake data)", r"\\demo-smb.demo-data.svc.cluster.local" + "\\" + sh, e["DI_DEMO_SMB_USER"], e["DI_DEMO_SMB_PASS"]))
 if e["DI_DEMO_PG_USER"]:
     rows.append(("Demo PostgreSQL (fake data, for DI scans)", "demo-pg-rw.demo-data.svc.cluster.local:5432/demo", e["DI_DEMO_PG_USER"], e["DI_DEMO_PG_PASS"]))
 if e["DI_AE"]:

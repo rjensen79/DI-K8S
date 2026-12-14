@@ -166,11 +166,15 @@ The PostgreSQL and the SMB share are also registered in DI through the portal AP
 |---|---|---|
 | PostgreSQL | host `demo-pg-rw.demo-data.svc.cluster.local`, port `5432`, database `demo` | `pureuser` / `pureuser` |
 | SMB file share (Samba) | host `demo-smb.demo-data.svc.cluster.local`, port `445`, share `share` | `pureuser` / `pureuser` |
+| SMB `public` (sensitivity: low) | same host, share `public` | `pureuser` / `pureuser` |
+| SMB `projects` (sensitivity: high) | same host, share `projects` | `pureuser` / `pureuser` |
+| SMB `backup` (sensitivity: critical) | same host, share `backup` | `pureuser` / `pureuser` |
 
 - PostgreSQL schemas: `crm` (customers, tickets), `hr` (employees), `health` (patients, visits), `finance` (cards, IBAN), `shop` (products, orders; mostly not sensitive), `eu` (UK NI number, postcode, IBAN; GDPR), `legal` (passport, driver license, ZIP code), `ops` (API keys, tokens in plain text), `archive` (old customer records with SSN and card).
 - The data has names, e-mail, phone, US SSN, date of birth, address, IP address, valid credit card numbers, valid IBANs, health data, and salary. All values are random. No real person is in it.
 - SMB share folders: `HR` (employee CSV, contracts), `Finance` (cards, IBAN, payment log), `Customers` (CSV, support mails), `Health` (patients, visit notes), `IT` (passwords, API keys), `Legal` (passport and driver license numbers), `Marketing` (leads with e-mail, phone, ZIP), `UK` (NI numbers, postcodes), `DevOps` (tokens, AWS keys, private key), `Archive` (old files, modified 2016-2019, with SSN and cards). The files are fake and the same on every run.
-- **Demo policies:** the last step of `make demo-data` runs `addons/demo-data/policies.sh`. It creates 10 policies in DI that match the data (PCI-DSS cards, SSN, HIPAA PHI, GDPR UK data, government IDs, IBAN, contact bundle, bulk personal data, stale payment data, secrets). It also activates the 3 prebuilt policies. It is idempotent (it finds policies by name; names allow only letters, digits, spaces, hyphens, underscores). Skip it with `DEMO_POLICIES_ENABLED=false`. Run it alone: `addons/demo-data/policies.sh`. Run a new scan after you change the data, then look at the policy hits in DI. If you add a PostgreSQL schema, run a STATISTIC scan first (it refreshes the schema list), then a STANDARD scan.
+- SMB shares with different sensitivity: `public` (brochures, price list, no personal data; guests may read), `projects` (project plans, business contacts; login needed), `backup` (cards, SSN, IBAN, DB dump, secrets; open to guests with write access, the worst case). All are registered in DI as separate datasources, so you can compare risk and sensitivity.
+- **Demo policies:** the last step of `make demo-data` runs `addons/demo-data/policies.sh`. It creates 10 policies in DI that match the data (PCI-DSS cards, SSN, HIPAA PHI, GDPR UK data, government IDs, IBAN, contact bundle, bulk personal data, stale payment data, secrets). It also activates the 3 prebuilt policies. It is idempotent (it finds policies by name; names allow only letters, digits, spaces, hyphens, underscores). Skip it with `DEMO_POLICIES_ENABLED=false`. Run it alone: `addons/demo-data/policies.sh`. The step ends with `addons/demo-data/scan.sh`: a STATISTIC scan (it refreshes the schema list) and then a STANDARD scan of all demo datasources, so risk, sensitivity, and policy hits show at once. Skip it with `DEMO_SCAN_ENABLED=false`. After you change the data, run `addons/demo-data/scan.sh` again. If you add a PostgreSQL schema, run a STATISTIC scan first (it refreshes the schema list), then a STANDARD scan.
 - SSL is on. If the DI connector fails, use SSL mode `require` without a CA.
 - From outside the cluster: `<worker IP>:30432` (the port may be closed in your lab).
 - `make overview` shows the demo rows when the endpoints exist. `make demo-data-delete` removes the endpoints, but not the credential and datasource in the portal (the API cannot delete a datasource).
@@ -191,7 +195,7 @@ The most used ones:
 | `DI_CHART_VERSION` | `5.2.0` | DI version |
 | `DI_HOST` | `di.<worker-ip>.nip.io` | Set your own DNS name if you have one |
 | `API_KEY_NAME`, `API_KEY_DAYS` | `di-k8s-mcp`, 90 | Name and validity of the DI API key (30, 90, 180, or 360 days) |
-| `AE_ENABLED`, `DEMO_DATA_ENABLED`, `DEMO_POLICIES_ENABLED` | `true` | Switch the Analytic Engine, the demo data, and the demo policies off |
+| `AE_ENABLED`, `DEMO_DATA_ENABLED`, `DEMO_POLICIES_ENABLED`, `DEMO_SCAN_ENABLED` | `true` | Switch the Analytic Engine, the demo data, the demo policies, and the demo scans off |
 
 ## Files that the tool writes
 

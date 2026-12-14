@@ -33,7 +33,7 @@ if [ "$AE_ENABLED" = true ]; then
   phase "6 Analytic Engine ($AE_DEPLOYMENT_NAME)"; addons/analytic-engine/install.sh
 fi
 if [ "$DEMO_DATA_ENABLED" = true ]; then
-  phase "7 Demo data (PostgreSQL, SMB share, DI datasources)"; addons/demo-data/install.sh
+  phase "7 Demo data (PostgreSQL, 4 SMB shares, DI datasources, policies, scans)"; addons/demo-data/install.sh
 fi
 phase "8 API key and MCP config";    scripts/api-key.sh
 phase "9 Smoke tests";              scripts/verify.sh

@@ -39,6 +39,19 @@ All calls are under `/api` with the Bearer token of the Keycloak realm admin (sa
 - DI accepted the datasource with product `SMB` and params `{host, share}` (the UI form has only Host and Share, no port). The credential `pureuser` is linked. If the portal refuses the params in another DI version, the script prints a warning. Set `DEMO_SMB_PARAMS` (JSON) to change them.
 - Open: no scan of the share is run yet.
 
+## Scans in the deploy
+- `scan.sh` / `scan.py` (last step of `install.sh`): for all datasources named `postgres://demo-pg-rw.demo-data...` or `smb://demo-smb.demo-data...` it runs a STATISTIC scan, waits, then a STANDARD scan, and waits (`DEMO_SCAN_TIMEOUT`, default 900 s per round). It gives the state of the first cluster: risk, sensitivity, policy hits. A failure is a warning only. `DEMO_SCAN_ENABLED=false` skips it.
+- A fresh `make deploy` makes: PostgreSQL (9 schemas + public), SMB shares `share`, `public`, `projects`, `backup`, 13 active policies, scans.
+
+## Extra SMB shares with different risk
+- Same Samba pod, new 1 Gi volume `demo-smb-extra` mounted at `/shares/extra`. Seed: `gen_shares.py` (seed 7, same Job as `gen_files.py`), 43 files.
+- `public` (LOW): brochures, FAQ, price list, press releases. No personal data. Samba: guest ok, read only.
+- `projects` (MEDIUM): project plans, contacts.csv and meeting notes with business names, work e-mail and phone. Samba: `valid users = pureuser`.
+- `backup` (CRITICAL): customers-full-export.csv (2000 rows: SSN, card, CVV, IBAN), SQL dump with patients, `.env` and `server.pem`. Samba: guest ok, writable.
+- `register-di.py` now takes a comma-separated share list and registers one datasource per share (match by name suffix `/<share>`).
+- The share was first named `exposed-backup`. The Samba image splits the env var name at a hyphen (it made a volume `-backup`), so the share did not exist and DI failed with "Network Name Not Found". Use share names without hyphens. DI keeps the old failed datasource `exposed-backup` (id 5), because the API cannot delete a datasource.
+- Open: deployed 2026-12-14, `public` and `projects` scanned. Guest access is set in the Samba share config but not tested (the global `map to guest` setting is the image default). DI may not rate the risk by guest access; the risk comes from the data.
+
 ## Extra data and policies (2026-12-14)
 - PostgreSQL: `seed-extra.sql` (second psql call in Job `demo-seed`, guard: schema `eu`). Schemas `eu` (1500 UK customers: NI number, UK postcode, IBAN), `legal` (800: passport, driver license, ZIP), `ops` (150 rows with fake API keys, AWS keys, GitHub tokens), `archive` (1200 old customers with SSN and card). Tested in a PostgreSQL 17 container, incl. a second run.
 - SMB: `gen_files.py` has a second random generator (seed 2026), so the old files do not change. New folders: `Legal`, `Marketing`, `UK`, `DevOps` (deploy.env, id_rsa), `Archive` (files with mtime 2016-2019).
