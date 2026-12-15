@@ -237,7 +237,11 @@ The most used ones:
 | `DI_CHART_VERSION` | `5.2.0` | DI version |
 | `DI_HOST` | `di.<worker-ip>.nip.io` | Set your own DNS name if you have one |
 | `API_KEY_NAME`, `API_KEY_DAYS` | `di-k8s-mcp`, 90 | Name and validity of the DI API key (30, 90, 180, or 360 days) |
-| `AE_ENABLED`, `DEMO_DATA_ENABLED`, `DEMO_POLICIES_ENABLED`, `DEMO_SCAN_ENABLED` | `true` | Switch the Analytic Engine, the demo data, the demo policies, and the demo scans off. `True`, `yes`, spaces, and CRLF line ends are accepted |
+| `AE_ENABLED` | `true` | Install the Analytic Engine (step 6). `false` skips it. DI datasources need it |
+| `DEMO_DATA_ENABLED` | `true` | Install the demo data (step 7). `false` skips it |
+| `DEMO_POLICIES_ENABLED` | `true` | Create the demo policies in DI. `false` skips them |
+| `DEMO_SCAN_ENABLED` | `true` | Run the demo scans. `false` skips them. This needs `AE_ENABLED=true` |
+| (all four switches) | | Accepted values: `true`, `True`, `yes`, `on`, `1` and the `false` equivalents. Spaces, `# comment`, and CRLF line ends are allowed |
 
 ## Files that the tool writes
 
