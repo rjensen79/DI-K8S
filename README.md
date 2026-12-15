@@ -237,7 +237,7 @@ The most used ones:
 | `DI_CHART_VERSION` | `5.2.0` | DI version |
 | `DI_HOST` | `di.<worker-ip>.nip.io` | Set your own DNS name if you have one |
 | `API_KEY_NAME`, `API_KEY_DAYS` | `di-k8s-mcp`, 90 | Name and validity of the DI API key (30, 90, 180, or 360 days) |
-| `AE_ENABLED`, `DEMO_DATA_ENABLED`, `DEMO_POLICIES_ENABLED`, `DEMO_SCAN_ENABLED` | `true` | Switch the Analytic Engine, the demo data, the demo policies, and the demo scans off |
+| `AE_ENABLED`, `DEMO_DATA_ENABLED`, `DEMO_POLICIES_ENABLED`, `DEMO_SCAN_ENABLED` | `true` | Switch the Analytic Engine, the demo data, the demo policies, and the demo scans off. `True`, `yes`, spaces, and CRLF line ends are accepted |
 
 ## Files that the tool writes
 

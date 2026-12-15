@@ -8,6 +8,7 @@ else _di_env="$PWD/.env"   # zsh and other shells: run from the repo root
 fi
 if [ -f "$_di_env" ]; then
   while IFS= read -r _line || [ -n "$_line" ]; do
+    _line="${_line%$'\r'}"   # Windows line ends (CRLF)
     case "$_line" in ''|'#'*) continue ;; esac
     _k="${_line%%=*}"; _v="${_line#*=}"
     case "$_k" in *[!A-Za-z0-9_]*|'') continue ;; esac
@@ -21,6 +22,14 @@ fi
 # Repo root = the folder that holds .env (or the repo root when .env is missing)
 if [ -n "${BASH_SOURCE[0]:-}" ]; then DI_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; else DI_ROOT="$PWD"; fi
 export DI_ROOT
+
+# Switches: accept True, TRUE, yes, 1, on, and spaces or a "# comment" after the value. Normalize to true or false.
+for _b in AE_ENABLED DEMO_DATA_ENABLED DEMO_POLICIES_ENABLED DEMO_SCAN_ENABLED; do
+  _v="$(printenv "$_b" || true)"; [ -n "$_v" ] || continue
+  _v="${_v%%#*}"; _v="$(printf '%s' "$_v" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+  case "$_v" in true|yes|on|1) export "$_b=true" ;; false|no|off|0) export "$_b=false" ;;
+    *) echo "WARNING: $_b has the value '$_v' in .env. Use true or false." >&2 ;; esac
+done
 
 # Defaults for every setting that is not set in .env. The meaning of each value is in .env-template.
 : "${CLUSTER_NAME:=${USER}-di}"
@@ -52,4 +61,4 @@ di_host() {
   echo "di.${ip//./-}.nip.io"
 }
 
-unset _di_env _line _k _v
+unset _di_env _line _k _v _b
