@@ -180,7 +180,7 @@ Show the table again at any time with `make overview`.
 | Command | What it does |
 |---|---|
 | `make tools` | Install the needed tools on macOS with Homebrew (`Brewfile`) |
-| `make preflight` | Check tools, `.env`, vCenter, and registry (read-only) |
+| `make preflight` | Check tools (Helm 4, Python 3.9 with venv and pip), `.env`, vCenter, and registry (read-only) |
 | `make deploy` | Build everything and print the overview |
 | `make overview` | Print URLs, users, and passwords |
 | `make verify` | Run the smoke tests |

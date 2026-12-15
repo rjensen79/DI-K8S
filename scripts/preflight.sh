@@ -17,6 +17,15 @@ if command -v helm >/dev/null 2>&1; then
   hv=$(helm version --template '{{.Version}}' 2>/dev/null | sed 's/^v//')
   [ "${hv%%.*}" -ge 4 ] 2>/dev/null && pass "Helm $hv (4 or newer)" || fail "Helm is '$hv', the chart needs Helm 4" "brew upgrade helm (or: brew bundle)"
 fi
+if command -v python3 >/dev/null 2>&1; then
+  python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null \
+    && pass "Python $(python3 -c 'import platform; print(platform.python_version())') (3.9 or newer)" \
+    || fail "Python is older than 3.9" "install Python 3.9 or newer"
+  _vt=$(mktemp -d); python3 -m venv "$_vt/v" >/dev/null 2>&1 && [ -x "$_vt/v/bin/pip" ] \
+    && pass "Python venv and pip work" \
+    || fail "python3 -m venv does not work (or pip is missing)" "Debian/Ubuntu: sudo apt install python3-venv python3-pip"
+  rm -rf "$_vt"
+fi
 if command -v docker >/dev/null 2>&1; then
   docker info >/dev/null 2>&1 && pass "Docker is running" || fail "Docker is not running" "start Docker Desktop (or the Docker service)"
   docker image inspect px-deploy >/dev/null 2>&1 && pass "Docker image 'px-deploy' found" \
