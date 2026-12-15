@@ -52,6 +52,7 @@ override: ## Step 4b: write build/override.yaml from helm/override.yaml.tpl
 install: ## Step 5: install or upgrade DI
 	@scripts/install-plugin.sh
 	@. scripts/load-env.sh; helm upgrade --install onprem build/chart/onprem-openshift -n $$DI_NAMESPACE \
-	  -f build/override.yaml --post-renderer di-postrender --wait --timeout 10m
+	  -f build/override.yaml --post-renderer di-postrender --wait --timeout 10m \
+	  || { scripts/diagnose.sh $$DI_NAMESPACE; exit 1; }
 chart-check: ## Check chart + post-renderer on the cluster. CHART=<dir> (default: the mock chart)
 	helm/render-check.sh $(CHART)

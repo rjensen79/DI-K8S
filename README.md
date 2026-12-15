@@ -123,14 +123,23 @@ Open `.env` in an editor. Replace each `YOUR_...` value. The file explains every
 make preflight
 ```
 
-This command only reads. It checks the tools, Docker, `.env`, vCenter, the registry login, and the chart version.
-Fix each `FAIL` line. When you see `READY: run make deploy`, go to the next step.
+This command only reads. It checks these items:
+- Tools: Helm 4, Python 3.9 with venv and pip, Docker, and the other tools.
+- `.env`: all required values.
+- Resources: worker and master size (minimum 4 vCPU / 16 GB worker, recommended 8 / 32), free disk on this machine, and the size of an existing cluster.
+- vCenter: login, datacenter, datastore, network, resource pool, and free space on the datastore.
+- Network: the sites that the add-ons download from, the registry login, and the chart version.
+
+Fix each `FAIL` line. A `WARN` line means that `make deploy` can run, but it may be slow or fail. Read the text under each `WARN` line.
+When you see `READY` (or `READY WITH n WARNING(S)`), go to the next step.
 
 ## Deploy
 
 ```bash
 make deploy
 ```
+
+If the DI install (phase 5) fails, `make deploy` runs `scripts/diagnose.sh`. It prints the pods, the reason for each pod that is not ready (for example `OOMKilled` or a failed probe), the previous logs, the events, and the node load. It then gives advice. You can run it by hand: `scripts/diagnose.sh [namespace]`. Send its output when you ask for support. `make deploy` is safe to run again.
 
 The command runs these phases:
 
@@ -298,7 +307,7 @@ README.md          this guide
 Makefile           the commands
 Brewfile           tools for macOS (make tools)
 cluster/           px-deploy logic: create, delete, kubeconfig of the cluster
-scripts/           preflight, deploy, delete, secrets, install-plugin (Helm plugin di-postrender), verify, backup, overview, api-key
+scripts/           preflight, deploy, delete, secrets, install-plugin (Helm plugin di-postrender), diagnose (failure report), verify, backup, overview, api-key
 addons/            storage, cert-manager, Traefik, PostgreSQL
 addons/demo-data/  optional demo endpoints with fake data (make demo-data)
 addons/analytic-engine/  Analytic Engine (cluster scanner) install (make ae)

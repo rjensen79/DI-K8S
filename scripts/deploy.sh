@@ -28,8 +28,12 @@ phase "3 Secrets";                  scripts/gen-secrets.sh
 phase "4 Chart and override";       scripts/pull-chart.sh; scripts/render-override.sh
 phase "5 Install DI"
 scripts/install-plugin.sh
-helm upgrade --install onprem build/chart/onprem-openshift -n "$DI_NAMESPACE" \
-  -f build/override.yaml --post-renderer di-postrender --wait --timeout 10m
+if ! helm upgrade --install onprem build/chart/onprem-openshift -n "$DI_NAMESPACE" \
+  -f build/override.yaml --post-renderer di-postrender --wait --timeout 10m; then
+  echo; echo "ERROR: the DI install failed. Collecting diagnostics."
+  scripts/diagnose.sh "$DI_NAMESPACE" || true
+  exit 1
+fi
 scripts/keycloak-admin.sh
 if [ "$AE_ENABLED" = true ]; then
   phase "6 Analytic Engine ($AE_DEPLOYMENT_NAME)"; addons/analytic-engine/install.sh
