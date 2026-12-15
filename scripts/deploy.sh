@@ -29,6 +29,7 @@ phase "4 Chart and override";       scripts/pull-chart.sh; scripts/render-overri
 phase "5 Install DI"
 helm upgrade --install onprem build/chart/onprem-openshift -n "$DI_NAMESPACE" \
   -f build/override.yaml --post-renderer di-postrender --wait --timeout 10m
+scripts/keycloak-admin.sh
 if [ "$AE_ENABLED" = true ]; then
   phase "6 Analytic Engine ($AE_DEPLOYMENT_NAME)"; addons/analytic-engine/install.sh
 fi

@@ -80,7 +80,7 @@ fi
 # --- Keycloak admin secrets
 for n in keycloak-master-admin keycloak-realm-admin; do
   exists secret "$n" || kubectl -n "$NS" create secret generic "$n" \
-    --from-literal=username="$KC_USER" --from-literal=password="$(genpw)" --from-literal=email="$KC_EMAIL"
+    --from-literal=username="$KC_USER" --from-literal=password="$KEYCLOAK_ADMIN_PASSWORD" --from-literal=email="$KC_EMAIL"
 done
 
 # --- Image pull secret: only when registry credentials exist

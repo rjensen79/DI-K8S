@@ -3,10 +3,6 @@
 This repo builds a Kubernetes cluster on vSphere. It then installs Everpure Data Intelligence (DI) 5.2.0 on it.
 You fill in one file (`.env`). You run one command (`make deploy`). At the end, you get a table with the URLs, user names, and passwords.
 
-![make deploy output](docs/images/deploy-overview.png)
-
-*Example output. Your values differ. The passwords are hidden in this picture.*
-
 The pictures below show the DI web UI after `make deploy`, with the demo data and after the scans.
 
 ![DI dashboard](docs/images/di-01-dashboard.png)
@@ -154,7 +150,22 @@ You can run `make deploy` again. It skips what exists and repairs what is missin
 
 ## Log in
 
-Open the DI URL from the overview table. Use the user `admin` and the password from the table.
+Open the DI URL from the overview table. Use the user `admin` and the password `pureuser`.
+
+### Default passwords
+
+All lab passwords are `pureuser`. Change them in `.env` before you use the cluster for anything else.
+
+| Service | User | Password | Where to change it |
+|---|---|---|---|
+| DI UI and Keycloak account (realm `onprem`) | `admin` | `pureuser` | `KEYCLOAK_ADMIN_PASSWORD` in `.env` |
+| Keycloak admin console (realm `master`) | `admin` | `pureuser` | `KEYCLOAK_ADMIN_PASSWORD` in `.env` |
+| Demo PostgreSQL and the 4 demo SMB shares | `pureuser` | `pureuser` | `addons/demo-data/` (fixed, lab only) |
+
+- The user name `admin` comes from `KEYCLOAK_ADMIN_USER`.
+- Keycloak normally needs 10 or more characters with upper case, lower case, a digit, and a special character. `pureuser` is weaker. `scripts/keycloak-admin.sh` (step 5 of `make deploy`) removes the password policy of realm `onprem` for a weak password. A strong password keeps the policy.
+- The internal passwords stay random: the PostgreSQL users `portal` and `keycloak`, the keystore password, and the master keys. They are in the cluster secrets. `make overview` shows the database passwords.
+- A change in `.env` only applies to a new deploy. For a running cluster, change the Secrets `keycloak-master-admin` and `keycloak-realm-admin`, then run `scripts/keycloak-admin.sh`. For the `master` realm, also set the password in the Keycloak admin console.
 The certificate comes from our own CA. The browser shows a warning. Click through it, or trust the CA:
 
 ```bash
@@ -222,6 +233,7 @@ The most used ones:
 | `WORKER_CPU`, `WORKER_MEMORY_GB` | 8, 32 | Worker size |
 | `MASTER_CPU`, `MASTER_MEMORY_GB` | 4, 8 | Master size |
 | `DI_BRAND` | `edi` | Chart brand. It sets the logo and licenses |
+| `KEYCLOAK_ADMIN_PASSWORD` | `pureuser` | Password of both Keycloak admins (DI UI and admin console). The user is `KEYCLOAK_ADMIN_USER` (`admin`). Lab only. Step 5 runs `scripts/keycloak-admin.sh`. A password with fewer than 10 characters, or without upper case, digit, or special character, removes the password policy of realm `onprem` |
 | `DI_CHART_VERSION` | `5.2.0` | DI version |
 | `DI_HOST` | `di.<worker-ip>.nip.io` | Set your own DNS name if you have one |
 | `API_KEY_NAME`, `API_KEY_DAYS` | `di-k8s-mcp`, 90 | Name and validity of the DI API key (30, 90, 180, or 360 days) |

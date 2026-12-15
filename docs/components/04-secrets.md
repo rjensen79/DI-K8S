@@ -4,7 +4,7 @@
 
 ## Tasks
 1. Write `scripts/gen-secrets.sh` that reads `.env`.
-2. Generate: RSA token key pair, keystore and truststore passwords, Keycloak admin passwords (policy: 10-64 chars), tenant ID (32 hex), `tenants.json`.
+2. Generate: RSA token key pair, keystore and truststore passwords, Keycloak admin password (`KEYCLOAK_ADMIN_PASSWORD` in `.env`, default `pureuser`; the guide policy is 10-64 chars, Keycloak rejects it in realm `onprem` (tested 2026-12-15), so `scripts/keycloak-admin.sh` removes that policy for a weak password), tenant ID (32 hex), `tenants.json`.
 3. Create: `portal-secrets`, `portal-tenants-config`, `keycloak-master-admin`, `keycloak-realm-admin`, `onprem-image-pull`, DB secrets from 03.
 4. Conditional: `portal-oauth-config` (external IdP), `ai-secrets` and `gcp-ai-sa-secret` (AI).
 5. Make it idempotent. Do not overwrite existing passwords or keys on rerun.
