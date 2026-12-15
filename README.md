@@ -298,7 +298,7 @@ README.md          this guide
 Makefile           the commands
 Brewfile           tools for macOS (make tools)
 cluster/           px-deploy logic: create, delete, kubeconfig of the cluster
-scripts/           preflight, deploy, delete, secrets, verify, backup, overview, api-key
+scripts/           preflight, deploy, delete, secrets, install-plugin (Helm plugin di-postrender), verify, backup, overview, api-key
 addons/            storage, cert-manager, Traefik, PostgreSQL
 addons/demo-data/  optional demo endpoints with fake data (make demo-data)
 addons/analytic-engine/  Analytic Engine (cluster scanner) install (make ae)

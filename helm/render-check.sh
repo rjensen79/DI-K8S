@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 . scripts/load-env.sh
 CHART="${1:-mock-chart/onprem-openshift}"; shift || true
 NS="${DI_NAMESPACE:-di}"; export DI_NAMESPACE="$NS"
-helm plugin list | grep -q "^di-postrender" || helm plugin install helm/di-postrender --verify=false
+scripts/install-plugin.sh
 OUT=$(mktemp); trap 'rm -f "$OUT"' EXIT
 
 echo "== helm template (raw): OpenShift-only kinds"
