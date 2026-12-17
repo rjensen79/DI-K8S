@@ -58,7 +58,9 @@ if num WORKER_CPU "$WORKER_CPU" && num WORKER_MEMORY_GB "$WORKER_MEMORY_GB" && n
     warn "Worker is small: $WORKER_CPU vCPU / $WORKER_MEMORY_GB GB (recommended 8 / 32)"
     info "DI can start, but Keycloak may be slow or get OOMKilled when the Analytic Engine and the demo data run too."
   else pass "Worker size $WORKER_CPU vCPU / $WORKER_MEMORY_GB GB"; fi
-  if [ "$MASTER_CPU" -lt 2 ] || [ "$MASTER_MEMORY_GB" -lt 4 ]; then
+  if [ "$SINGLE_NODE" = true ]; then
+    info "SINGLE_NODE=true: one VM with $WORKER_CPU vCPU / $WORKER_MEMORY_GB GB runs the control plane and DI (MASTER_* is not used)."
+  elif [ "$MASTER_CPU" -lt 2 ] || [ "$MASTER_MEMORY_GB" -lt 4 ]; then
     fail "Master is too small: $MASTER_CPU vCPU / $MASTER_MEMORY_GB GB" "kubeadm needs at least 2 vCPU. Use 4 vCPU / 8 GB (MASTER_CPU, MASTER_MEMORY_GB)"
   elif [ "$MASTER_CPU" -lt 4 ] || [ "$MASTER_MEMORY_GB" -lt 8 ]; then
     warn "Master is small: $MASTER_CPU vCPU / $MASTER_MEMORY_GB GB (recommended 4 / 8)"

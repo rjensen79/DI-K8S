@@ -25,6 +25,21 @@ WORKER_MEMORY ?= 32
 MASTER_CPU    ?= 4
 MASTER_MEMORY ?= 8
 
+# SINGLE_NODE=true: one VM runs the control plane and the workloads (no worker VM).
+# That VM gets the WORKER_* size. "make verify" removes the control-plane taint and sets the worker label.
+SINGLE_NODE ?= false
+ifeq ($(SINGLE_NODE),true)
+  VM_NODES  := 0
+  VM_CPU    := $(WORKER_CPU)
+  VM_MEMORY := $(WORKER_MEMORY)
+  NODES     ?= 1
+else
+  VM_NODES  := 1
+  VM_CPU    := $(MASTER_CPU)
+  VM_MEMORY := $(MASTER_MEMORY)
+  NODES     ?= 2
+endif
+
 # Same container invocation as the px-deploy Makefile. DEFAULTS is the px-deploy settings file
 # (it replaces ~/.px-deploy/defaults.yml inside the container).
 TTY      := $(shell [ -t 0 ] && echo -it || echo -i)
@@ -58,7 +73,7 @@ $(TF_MAIN): tools/patch-main-tf.awk FORCE
 	@grep -q 'role == "master" ? var.vsphere_memory : $(WORKER_MEMORY)' $@ || { echo "could not patch the memory in $@"; exit 1; }
 	@rm -f $@.orig
 
-# The px-deploy template: 1 worker (nodes: 1), no node scripts. Only kubeadm Kubernetes and Flannel.
+# The px-deploy template: 1 worker (nodes: 1, or nodes: 0 when SINGLE_NODE=true), no node scripts. Only kubeadm Kubernetes and Flannel.
 prepare: $(TF_MAIN) ## Patch the vSphere terraform (worker size) and write the px-deploy template
 	@mkdir -p $(PXD_HOME)/templates
 	@printf '%s\n' \
@@ -67,9 +82,9 @@ prepare: $(TF_MAIN) ## Patch the vSphere terraform (worker size) and write the p
 	  'cloud: vsphere' \
 	  'platform: k8s' \
 	  '# Workers. The master is extra.' \
-	  'nodes: 1' \
-	  'vsphere_cpu: $(MASTER_CPU)' \
-	  'vsphere_memory: $(MASTER_MEMORY)' > $(PXD_HOME)/templates/$(TEMPLATE).yml
+	  'nodes: $(VM_NODES)' \
+	  'vsphere_cpu: $(VM_CPU)' \
+	  'vsphere_memory: $(VM_MEMORY)' > $(PXD_HOME)/templates/$(TEMPLATE).yml
 	@echo "Template written: $(PXD_HOME)/templates/$(TEMPLATE).yml"
 
 # Extra px-deploy create flags, e.g. CREATE_ARGS=--ignore_version when the image is older than the latest release.
@@ -99,7 +114,6 @@ kubeconfig: ## (Re)fetch the kubeconfig for an existing deployment
 # The kubeconfig can exist before the worker has joined and before the CNI is ready.
 VERIFY_TRIES ?= 60
 VERIFY_WAIT  ?= 30
-NODES        ?= 2
 
 verify: ## Wait until all NODES nodes are Ready and the kube-system pods run
 	@for i in $$(seq 1 $(VERIFY_TRIES)); do \
@@ -109,6 +123,11 @@ verify: ## Wait until all NODES nodes are Ready and the kube-system pods run
 		echo "$$ready of $(NODES) nodes Ready ($$i/$(VERIFY_TRIES)), retrying in $(VERIFY_WAIT)s..."; \
 		sleep $(VERIFY_WAIT); \
 	done
+	@if [ "$(SINGLE_NODE)" = true ]; then \
+		echo "Single node: remove the control-plane taint and set the worker label"; \
+		$(KUBECTL) taint nodes --all node-role.kubernetes.io/control-plane- 2>/dev/null || true; \
+		$(KUBECTL) label nodes --all node-role.kubernetes.io/worker=worker --overwrite; \
+	fi
 	$(KUBECTL) wait pod --all -n kube-system --for=condition=Ready --timeout=300s
 	$(KUBECTL) get nodes -o wide
 

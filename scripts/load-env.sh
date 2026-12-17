@@ -24,7 +24,7 @@ if [ -n "${BASH_SOURCE[0]:-}" ]; then DI_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]
 export DI_ROOT
 
 # Switches: accept True, TRUE, yes, 1, on, and spaces or a "# comment" after the value. Normalize to true or false.
-for _b in AE_ENABLED DEMO_DATA_ENABLED DEMO_POLICIES_ENABLED DEMO_SCAN_ENABLED; do
+for _b in SINGLE_NODE AE_ENABLED DEMO_DATA_ENABLED DEMO_POLICIES_ENABLED DEMO_SCAN_ENABLED; do
   _v="$(printenv "$_b" || true)"; [ -n "$_v" ] || continue
   _v="${_v%%#*}"; _v="$(printf '%s' "$_v" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
   case "$_v" in true|yes|on|1) export "$_b=true" ;; false|no|off|0) export "$_b=false" ;;
@@ -45,13 +45,14 @@ done
 : "${AE_DEPLOYMENT_NAME:=cluster scanner}"
 : "${AE_NAMESPACE:=di-ae}"
 : "${DEMO_DATA_ENABLED:=true}"
+: "${SINGLE_NODE:=false}"
 : "${MASTER_CPU:=4}"
 : "${MASTER_MEMORY_GB:=8}"
 : "${WORKER_CPU:=8}"
 : "${WORKER_MEMORY_GB:=32}"
 : "${KUBECONFIG:=$DI_ROOT/cluster/$CLUSTER_NAME.kubeconfig}"
 export CLUSTER_NAME DI_NAMESPACE DI_TENANT_NAME KEYCLOAK_ADMIN_USER KEYCLOAK_ADMIN_EMAIL KEYCLOAK_ADMIN_PASSWORD REGISTRY_SERVER \
-  DI_BRAND DI_CHART_VERSION AE_ENABLED AE_DEPLOYMENT_NAME AE_NAMESPACE DEMO_DATA_ENABLED MASTER_CPU MASTER_MEMORY_GB WORKER_CPU WORKER_MEMORY_GB KUBECONFIG
+  DI_BRAND DI_CHART_VERSION SINGLE_NODE AE_ENABLED AE_DEPLOYMENT_NAME AE_NAMESPACE DEMO_DATA_ENABLED MASTER_CPU MASTER_MEMORY_GB WORKER_CPU WORKER_MEMORY_GB KUBECONFIG
 
 # di_host: the public host name. DI_HOST from .env, or di.<worker-ip-with-dashes>.nip.io from the cluster.
 di_host() {

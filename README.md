@@ -39,7 +39,7 @@ The pictures below show the DI web UI after `make deploy`, with the demo data an
 
 ## What you get
 
-- A kubeadm cluster: 1 master (4 vCPU, 8 GB) and 1 worker (8 vCPU, 32 GB). You can change the sizes.
+- A kubeadm cluster: 1 master (4 vCPU, 8 GB) and 1 worker (8 vCPU, 32 GB). You can change the sizes. With `SINGLE_NODE=true` the cluster is one VM (8 vCPU, 32 GB) for master and worker.
 - Add-ons: local-path storage, cert-manager (own CA), metrics-server, Traefik ingress.
 - PostgreSQL 17 (CloudNativePG) with SSL.
 - DI with Keycloak login. The AI features are off.
@@ -240,7 +240,8 @@ The most used ones:
 |---|---|---|
 | `CLUSTER_NAME` | `<your user>-di` | Name of the cluster. It must be unique in the vCenter |
 | `WORKER_CPU`, `WORKER_MEMORY_GB` | 8, 32 | Worker size |
-| `MASTER_CPU`, `MASTER_MEMORY_GB` | 4, 8 | Master size |
+| `MASTER_CPU`, `MASTER_MEMORY_GB` | 4, 8 | Master size. Not used when `SINGLE_NODE=true` |
+| `SINGLE_NODE` | `false` | `true` creates one VM for master and worker. The VM gets the `WORKER_*` size. The control-plane taint is removed. Use it for demos. Change it only before the first `make deploy` |
 | `DI_BRAND` | `edi` | Chart brand. It sets the logo and licenses |
 | `KEYCLOAK_ADMIN_PASSWORD` | `pureuser` | Password of both Keycloak admins (DI UI and admin console). The user is `KEYCLOAK_ADMIN_USER` (`admin`). Lab only. Step 5 runs `scripts/keycloak-admin.sh`. A password with fewer than 10 characters, or without upper case, digit, or special character, removes the password policy of realm `onprem` |
 | `DI_CHART_VERSION` | `5.2.0` | DI version |
