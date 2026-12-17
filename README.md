@@ -172,7 +172,7 @@ All lab passwords are `pureuser`. Change them in `.env` before you use the clust
 | Demo PostgreSQL and the 4 demo SMB shares | `pureuser` | `pureuser` | `addons/demo-data/` (fixed, lab only) |
 
 - The user name `admin` comes from `KEYCLOAK_ADMIN_USER`.
-- Keycloak normally needs 10 or more characters with upper case, lower case, a digit, and a special character. `pureuser` is weaker. `scripts/keycloak-admin.sh` (step 5 of `make deploy`) removes the password policy of realm `onprem` for a weak password. A strong password keeps the policy.
+- Keycloak normally needs 10 or more characters with upper case, lower case, a digit, and a special character. `pureuser` is weaker. `scripts/keycloak-admin.sh` (step 5 of `make deploy`) removes the password policy of realm `onprem` for a weak password. A strong password keeps the policy. Keycloak 26.8 stops the realm import when the password breaks the policy (error `invalidPasswordMinLengthMessage`). So for a weak password, step 5 sets `DI_RELAX_PASSWORD_POLICY=1` and the Helm post-renderer removes the policy from the realm import ConfigMap.
 - The internal passwords stay random: the PostgreSQL users `portal` and `keycloak`, the keystore password, and the master keys. They are in the cluster secrets. `make overview` shows the database passwords.
 - A change in `.env` only applies to a new deploy. For a running cluster, change the Secrets `keycloak-master-admin` and `keycloak-realm-admin`, then run `scripts/keycloak-admin.sh`. For the `master` realm, also set the password in the Keycloak admin console.
 The certificate comes from our own CA. The browser shows a warning. Click through it, or trust the CA:

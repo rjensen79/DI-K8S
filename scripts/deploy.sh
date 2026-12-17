@@ -28,6 +28,13 @@ phase "3 Secrets";                  scripts/gen-secrets.sh
 phase "4 Chart and override";       scripts/pull-chart.sh; scripts/render-override.sh
 phase "5 Install DI"
 scripts/install-plugin.sh
+# A weak admin password breaks the realm import of Keycloak 26.8. Then the post-renderer removes the policy.
+RP="$KEYCLOAK_ADMIN_PASSWORD"
+if [[ ${#RP} -ge 10 && $RP =~ [A-Z] && $RP =~ [a-z] && $RP =~ [0-9] && $RP =~ [^A-Za-z0-9] ]]; then
+  export DI_RELAX_PASSWORD_POLICY=0
+else
+  export DI_RELAX_PASSWORD_POLICY=1
+fi
 if ! helm upgrade --install onprem build/chart/onprem-openshift -n "$DI_NAMESPACE" \
   -f build/override.yaml --post-renderer di-postrender --wait --timeout 10m; then
   echo; echo "ERROR: the DI install failed. Collecting diagnostics."

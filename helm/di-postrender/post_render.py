@@ -30,11 +30,15 @@ Patches:
      these, so the chart writes a RANDOM hash and every helm upgrade restarts all pods.
      The hash comes from the object in the rendered stream, or else from the cluster (kubectl).
   7. Remaining *.openshift.io annotations are removed.
+  8. DI_RELAX_PASSWORD_POLICY=1: the realm import ConfigMap loses its passwordPolicy.
+     Keycloak 26.8 stops the import when the admin password breaks the policy
+     (error invalidPasswordMinLengthMessage), and the pod crash-loops.
 The script fails when an OpenShift-only apiVersion is left in the output.
 """
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -44,6 +48,7 @@ INGRESS_CLASS = os.environ.get("DI_INGRESS_CLASS", "traefik")
 ISSUER = os.environ.get("DI_CLUSTER_ISSUER", "di-ca")
 INGRESS_NS = os.environ.get("DI_INGRESS_NAMESPACE", "traefik")
 NAMESPACE = os.environ.get("DI_NAMESPACE", "di")
+RELAX_PASSWORD_POLICY = os.environ.get("DI_RELAX_PASSWORD_POLICY", "") == "1"
 BACKEND_INSECURE = os.environ.get("DI_BACKEND_INSECURE", "") == "1"
 RUN_AS_USER = int(os.environ.get("DI_RUN_AS_USER", "1001"))
 RUN_AS_GROUP = int(os.environ.get("DI_RUN_AS_GROUP", "0"))
@@ -204,6 +209,16 @@ def stabilize_hash_annotations(docs):
             fix(d.get("spec", {}).get("template", {}).get("metadata", {}).get("annotations"))
 
 
+def relax_password_policy(doc):
+    """Set the realm passwordPolicy to empty in a ConfigMap that holds a realm import."""
+    if doc.get("kind") != "ConfigMap":
+        return
+    data = doc.get("data") or {}
+    for k, v in data.items():
+        if isinstance(v, str) and '"passwordPolicy"' in v:
+            data[k] = re.sub(r'"passwordPolicy"\s*:\s*"[^"]*"', '"passwordPolicy": ""', v)
+
+
 def strip_openshift_annotations(doc):
     ann = doc.get("metadata", {}).get("annotations")
     if not ann:
@@ -241,6 +256,8 @@ def main():
                     sys.exit(f'post-render: Service {d["metadata"]["name"]} has an HTTPS Route but no serving-cert annotation')
                 out.append(servers_transport_for(d, tls_secret))
                 annotate_for_https_backend(d)
+        if RELAX_PASSWORD_POLICY:
+            relax_password_policy(d)
         strip_openshift_annotations(d)
         out.append(d)
     stabilize_hash_annotations(out)
