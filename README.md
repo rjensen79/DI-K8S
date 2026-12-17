@@ -243,6 +243,8 @@ The most used ones:
 | `MASTER_CPU`, `MASTER_MEMORY_GB` | 4, 8 | Master size. Not used when `SINGLE_NODE=true` |
 | `SINGLE_NODE` | `false` | `true` creates one VM for master and worker. The VM gets the `WORKER_*` size. The control-plane taint is removed. Use it for demos. Change it only before the first `make deploy` |
 | `DI_BRAND` | `edi` | Chart brand. It sets the logo and licenses |
+| `DI_SUBSCRIPTION_TIER` | `CONTEXT_EDITION` | Portal env var `EDI_SUBSCRIPTION_TIER`. It enables File Intelligence. `FILE_EDITION` has no content scans. Empty sets none |
+| `DI_SUBSCRIPTION_PLAN` | `POC` | Portal env var `EDI_SUBSCRIPTION_PLAN`. Values: `PAID`, `POC`, `TRIAL` |
 | `KEYCLOAK_ADMIN_PASSWORD` | `pureuser` | Password of both Keycloak admins (DI UI and admin console). The user is `KEYCLOAK_ADMIN_USER` (`admin`). Lab only. Step 5 runs `scripts/keycloak-admin.sh`. A password with fewer than 10 characters, or without upper case, digit, or special character, removes the password policy of realm `onprem` |
 | `DI_CHART_VERSION` | `5.2.0` | DI version |
 | `DI_HOST` | `di.<worker-ip>.nip.io` | Set your own DNS name if you have one |
