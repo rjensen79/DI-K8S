@@ -47,7 +47,7 @@ done
 : "${AE_DEPLOYMENT_NAME:=cluster scanner}"
 : "${AE_NAMESPACE:=di-ae}"
 : "${DEMO_DATA_ENABLED:=true}"
-: "${SINGLE_NODE:=false}"
+: "${SINGLE_NODE:=true}"
 : "${MASTER_CPU:=4}"
 : "${MASTER_MEMORY_GB:=8}"
 : "${WORKER_CPU:=8}"

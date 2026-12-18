@@ -37,10 +37,10 @@ All calls are under `/api` with the Bearer token of the Keycloak realm admin (sa
 - Registered in DI with the same credential `pureuser` (product `SMB`, provider `ON_PREM`). An SMB error is a warning only.
 - Tested (2026-12-14): `gen_files.py` runs, all cards pass Luhn, all IBANs pass mod-97. Deployed on the live cluster: the Samba pod runs, `smbclient` lists the folders as `pureuser`, and the Job wrote 48 files.
 - DI accepted the datasource with product `SMB` and params `{host, share}` (the UI form has only Host and Share, no port). The credential `pureuser` is linked. If the portal refuses the params in another DI version, the script prints a warning. Set `DEMO_SMB_PARAMS` (JSON) to change them.
-- Open: no scan of the share is run yet.
+- File Intelligence: the deploy runs an `INVENTORY_SCAN` on each SMB share. It needs `DI_SUBSCRIPTION_TIER` (see component 06). Not yet tested on the live cluster.
 
 ## Scans in the deploy
-- `scan.sh` / `scan.py` (last step of `install.sh`): for all datasources named `postgres://demo-pg-rw.demo-data...` or `smb://demo-smb.demo-data...` it runs a STATISTIC scan, waits, then a STANDARD scan, and waits (`DEMO_SCAN_TIMEOUT`, default 900 s per round). It gives the state of the first cluster: risk, sensitivity, policy hits. A failure is a warning only. `DEMO_SCAN_ENABLED=false` skips it.
+- `scan.sh` / `scan.py` (last step of `install.sh`): for all datasources named `postgres://demo-pg-rw.demo-data...` or `smb://demo-smb.demo-data...` it runs a STATISTIC scan, waits, then an INVENTORY_SCAN ("File Intelligence", SMB shares only), waits, then a STANDARD scan, and waits (`DEMO_SCAN_TIMEOUT`, default 900 s per round). It gives the state of the first cluster: risk, sensitivity, policy hits. A failure is a warning only. `DEMO_SCAN_ENABLED=false` skips it.
 - A fresh `make deploy` makes: PostgreSQL (9 schemas + public), SMB shares `share`, `public`, `projects`, `backup`, 13 active policies, scans.
 
 ## Extra SMB shares with different risk

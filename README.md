@@ -39,7 +39,7 @@ The pictures below show the DI web UI after `make deploy`, with the demo data an
 
 ## What you get
 
-- A kubeadm cluster: 1 master (4 vCPU, 8 GB) and 1 worker (8 vCPU, 32 GB). You can change the sizes. With `SINGLE_NODE=true` the cluster is one VM (8 vCPU, 32 GB) for master and worker.
+- A kubeadm cluster. By default (`SINGLE_NODE=true`) it is one VM (8 vCPU, 32 GB) for master and worker. With `SINGLE_NODE=false` it is 1 master (4 vCPU, 8 GB) and 1 worker (8 vCPU, 32 GB). You can change the sizes.
 - Add-ons: local-path storage, cert-manager (own CA), metrics-server, Traefik ingress.
 - PostgreSQL 17 (CloudNativePG) with SSL.
 - DI with Keycloak login. The AI features are off.
@@ -224,7 +224,7 @@ The PostgreSQL and the SMB share are also registered in DI through the portal AP
 - The data has names, e-mail, phone, US SSN, date of birth, address, IP address, valid credit card numbers, valid IBANs, health data, and salary. All values are random. No real person is in it.
 - SMB share folders: `HR` (employee CSV, contracts), `Finance` (cards, IBAN, payment log), `Customers` (CSV, support tickets), `Health` (patients, visit notes), `IT` (passwords, API keys), `Legal` (passport and driver license numbers), `Marketing` (leads with e-mail, phone, ZIP), `UK` (NI numbers, postcodes), `DevOps` (tokens, AWS keys, private key), `Archive` (old files, modified 2016-2019, with SSN and cards). The files are fake and the same on every run.
 - SMB shares with different sensitivity: `public` (brochures, price list, no personal data; guests may read), `projects` (project plans, business contacts; login needed), `backup` (cards, SSN, IBAN, DB dump, secrets; open to guests with write access, the worst case). All are registered in DI as separate datasources, so you can compare risk and sensitivity.
-- **Demo policies:** the last step of `make demo-data` runs `addons/demo-data/policies.sh`. It creates 10 policies in DI that match the data (PCI-DSS cards, SSN, HIPAA PHI, GDPR UK data, government IDs, IBAN, contact bundle, bulk personal data, stale payment data, secrets). It also activates the 3 prebuilt policies. It is idempotent (it finds policies by name; names allow only letters, digits, spaces, hyphens, underscores). Skip it with `DEMO_POLICIES_ENABLED=false`. Run it alone: `addons/demo-data/policies.sh`. The step ends with `addons/demo-data/scan.sh`: a STATISTIC scan (it refreshes the schema list) and then a STANDARD scan of all demo datasources, so risk, sensitivity, and policy hits show at once. Skip it with `DEMO_SCAN_ENABLED=false`. After you change the data, run `addons/demo-data/scan.sh` again. If you add a PostgreSQL schema, run a STATISTIC scan first (it refreshes the schema list), then a STANDARD scan.
+- **Demo policies:** the last step of `make demo-data` runs `addons/demo-data/policies.sh`. It creates 10 policies in DI that match the data (PCI-DSS cards, SSN, HIPAA PHI, GDPR UK data, government IDs, IBAN, contact bundle, bulk personal data, stale payment data, secrets). It also activates the 3 prebuilt policies. It is idempotent (it finds policies by name; names allow only letters, digits, spaces, hyphens, underscores). Skip it with `DEMO_POLICIES_ENABLED=false`. Run it alone: `addons/demo-data/policies.sh`. The step ends with `addons/demo-data/scan.sh`: a STATISTIC scan (it refreshes the schema list), an INVENTORY_SCAN (File Intelligence, SMB shares only), and then a STANDARD scan of all demo datasources, so risk, sensitivity, and policy hits show at once. Skip it with `DEMO_SCAN_ENABLED=false`. After you change the data, run `addons/demo-data/scan.sh` again. If you add a PostgreSQL schema, run a STATISTIC scan first (it refreshes the schema list), then a STANDARD scan.
 - SSL is on. If the DI connector fails, use SSL mode `require` without a CA.
 - From outside the cluster: `<worker IP>:30432` (the port may be closed in your lab).
 - `make overview` shows the demo rows when the endpoints exist. `make demo-data-delete` removes the endpoints, but not the credential and datasource in the portal (the API cannot delete a datasource).
@@ -240,8 +240,8 @@ The most used ones:
 |---|---|---|
 | `CLUSTER_NAME` | `<your user>-di` | Name of the cluster. It must be unique in the vCenter |
 | `WORKER_CPU`, `WORKER_MEMORY_GB` | 8, 32 | Worker size |
-| `MASTER_CPU`, `MASTER_MEMORY_GB` | 4, 8 | Master size. Not used when `SINGLE_NODE=true` |
-| `SINGLE_NODE` | `false` | `true` creates one VM for master and worker. The VM gets the `WORKER_*` size. The control-plane taint is removed. Use it for demos. Change it only before the first `make deploy` |
+| `MASTER_CPU`, `MASTER_MEMORY_GB` | 4, 8 | Master size. Not used when `SINGLE_NODE=true` (the default) |
+| `SINGLE_NODE` | `true` | `true` creates one VM for master and worker. The VM gets the `WORKER_*` size. The control-plane taint is removed. `false` creates a master VM and a worker VM. Change it only before the first `make deploy` |
 | `DI_BRAND` | `edi` | Chart brand. It sets the logo and licenses |
 | `DI_SUBSCRIPTION_TIER` | `CONTEXT_EDITION` | Portal env var `EDI_SUBSCRIPTION_TIER`. It enables File Intelligence. `FILE_EDITION` has no content scans. Empty sets none |
 | `DI_SUBSCRIPTION_PLAN` | `POC` | Portal env var `EDI_SUBSCRIPTION_PLAN`. Values: `PAID`, `POC`, `TRIAL` |

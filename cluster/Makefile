@@ -27,7 +27,7 @@ MASTER_MEMORY ?= 8
 
 # SINGLE_NODE=true: one VM runs the control plane and the workloads (no worker VM).
 # That VM gets the WORKER_* size. "make verify" removes the control-plane taint and sets the worker label.
-SINGLE_NODE ?= false
+SINGLE_NODE ?= true
 ifeq ($(SINGLE_NODE),true)
   VM_NODES  := 0
   VM_CPU    := $(WORKER_CPU)
